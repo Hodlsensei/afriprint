@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: afrprint
+      POSTGRES_PASSWORD: afrprint
+      POSTGRES_DB: afrprint
+    ports:
+      - "5432:5432"
+    volumes:
+      - afrprint_pgdata:/var/lib/postgresql/data
+
+volumes:
+  afrprint_pgdata:
