@@ -11,6 +11,7 @@ import {
   findOrderForContact,
   lineSchema,
   orderInclude,
+  quoteOrder,
   serializeOrder,
   shippingSchema,
 } from "../services/orders";
@@ -36,6 +37,38 @@ const checkoutSchema = z.object({
   notes: z.string().trim().max(1000).optional(),
   items: z.array(lineSchema).min(1).max(50),
 });
+
+/** Cart / checkout totals and promo validation. Nothing is created. */
+ordersRouter.post(
+  "/quote",
+  optionalAuth,
+  ah(async (req, res) => {
+    const body = z
+      .object({
+        items: z.array(lineSchema).min(1).max(50),
+        deliveryMethod: z.enum(["STANDARD", "EXPRESS"]).default("STANDARD"),
+        promoCode: z.string().trim().max(40).optional(),
+      })
+      .parse(req.body);
+    const q = await quoteOrder({ ...body, userId: req.user?.id });
+    res.json({
+      lines: q.lines.map((l) => ({
+        productId: l.productId,
+        name: l.name,
+        color: l.color,
+        size: l.size,
+        unitPrice: l.unitPrice,
+        quantity: l.quantity,
+        lineTotal: l.unitPrice * l.quantity,
+      })),
+      subtotal: q.subtotal,
+      shippingFee: q.shippingFee,
+      discount: q.discount,
+      total: q.total,
+      promoCode: q.promoCode,
+    });
+  }),
+);
 
 /**
  * Checkout. Guests can order; prices are always recomputed on the server.

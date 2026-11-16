@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import { products } from "./Products";
 import { CheckCircle2, ShieldCheck, Truck, Palette, Upload, ShoppingBag } from "lucide-react";
@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { SEOHead } from "@/components/SEOHead";
+import { catalog, type Product as ApiProduct } from "@/lib/api";
+import { cart } from "@/lib/cart";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -18,20 +20,55 @@ const ProductDetail = () => {
   const designPriceStr = searchParams.get('designPrice') || 'Free';
   const designImg = searchParams.get('designImg') || '';
 
-  const basePriceNum = parseInt(product.price.replace(/[^\d]/g, '')) || 0;
+  // Live product (price + real color/size variants) from the backend.
+  const [apiProduct, setApiProduct] = useState<ApiProduct | null>(null);
+  useEffect(() => {
+    let off = false;
+    catalog.product(product.id).then((p) => !off && setApiProduct(p)).catch(() => {});
+    return () => { off = true; };
+  }, [product.id]);
+
+  const basePriceNum = apiProduct?.price ?? (parseInt(product.price.replace(/[^\d]/g, '')) || 0);
   const designPriceNum = designPriceStr.toLowerCase() === 'free' ? 0 : parseInt(designPriceStr.replace(/[^\d]/g, '')) || 0;
   const totalPriceNum = basePriceNum + designPriceNum;
   const totalPriceStr = `₦${totalPriceNum.toLocaleString()}`;
 
-  const [selectedColor, setSelectedColor] = useState("white");
-  const [selectedSize, setSelectedSize] = useState("M");
+  const [pickedColor, setSelectedColor] = useState("");
+  const [pickedSize, setSelectedSize] = useState("");
+  const variants = apiProduct?.variants ?? [];
+  const colors = [...new Set(variants.map((v) => v.color))];
+  const selectedColorName = colors.find((c) => c.toLowerCase() === pickedColor.toLowerCase()) ?? colors[0] ?? "";
+  const sizes = variants.filter((v) => v.color === selectedColorName).map((v) => v.size);
+  const selectedSize = sizes.includes(pickedSize) ? pickedSize : sizes.includes("M") ? "M" : sizes[0] ?? "";
+  const selectedColor = selectedColorName.toLowerCase();
+  const swatch: Record<string, string> = { black: "#111827", white: "#f9fafb", navy: "#1e3a8a" };
   const [quantity, setQuantity] = useState(1);
   const { toast } = useToast();
 
   const handleAddToCart = () => {
+    const variant = variants.find((v) => v.color === selectedColorName && v.size === selectedSize);
+    if (!apiProduct || !variant) {
+      toast({ title: "Please wait", description: "Product options are still loading.", variant: "destructive" });
+      return;
+    }
+    if (!variant.inStock) {
+      toast({ title: "Out of stock", description: "That color/size is unavailable right now.", variant: "destructive" });
+      return;
+    }
+    cart.add({
+      productId: product.id,
+      name: isReadyMade && designTitle ? `${designTitle} on ${product.name}` : product.name,
+      image: isReadyMade && designImg ? designImg : product.image,
+      color: variant.color,
+      size: variant.size,
+      unitPrice: apiProduct.price,
+      quantity,
+      designLabel: isReadyMade ? designTitle : undefined,
+      designUrl: isReadyMade && /^https?:\/\//i.test(designImg) ? designImg : undefined,
+    });
     toast({
       title: "Added to cart!",
-      description: `${quantity}x ${isReadyMade ? designTitle + ' on ' : ''}${product.name} (${selectedColor}, ${selectedSize}) added at ${totalPriceStr} each.`,
+      description: `${quantity}x ${product.name} (${variant.color}, ${variant.size}) added.`,
     });
   };
 
@@ -81,10 +118,8 @@ const ProductDetail = () => {
                   [
                     "https://vibe.filesafe.space/1779608567073341451/assets/c442ff30-8522-4b28-af77-8fa47e20494a.png",
                     "https://vibe.filesafe.space/1779608567073341451/assets/faeaf15d-2027-417b-b3ae-6d51c9eabd91.png",
-                    "https://vibe.filesafe.space/1779608567073341451/assets/d87aa0ce-9aab-4c26-98dd-f96702a06bcf.png",
-                    "https://vibe.filesafe.space/1779608567073341451/assets/fd311b57-a722-46b9-8532-aa6439565c4d.png"
                   ].map((imgUrl, i) => (
-                    <button key={i} onClick={() => setSelectedColor(['black', 'white', 'wine', 'blue'][i])} className={`aspect-square bg-muted rounded-xl overflow-hidden border-2 ${selectedColor === ['black', 'white', 'wine', 'blue'][i] ? 'border-primary' : 'border-transparent hover:border-border'}`}>
+                    <button key={i} onClick={() => setSelectedColor(['black', 'white'][i])} className={`aspect-square bg-muted rounded-xl overflow-hidden border-2 ${selectedColor === ['black', 'white'][i] ? 'border-primary' : 'border-transparent hover:border-border'}`}>
                       <img 
                         src={imgUrl} 
                         alt={`Thumbnail ${i + 1}`} 
@@ -140,18 +175,19 @@ const ProductDetail = () => {
             </div>
 
             <div className="space-y-6 mb-8">
-              {product.id === 1 && !isReadyMade && (
+              {colors.length > 1 && (
                 <div>
                   <div className="flex justify-between mb-2">
                     <span className="text-sm font-semibold text-foreground">Color: <span className="text-muted-foreground capitalize">{selectedColor}</span></span>
                   </div>
                   <div className="flex gap-3">
-                    {["black", "white", "wine", "blue"].map((color) => (
+                    {colors.map((color) => (
                       <button 
                         key={color}
+                        title={color}
                         onClick={() => setSelectedColor(color)}
-                        className={`w-10 h-10 rounded-full border-2 transition-all ${selectedColor === color ? 'border-primary scale-110' : 'border-transparent hover:border-border'}`}
-                        style={{ backgroundColor: color === 'black' ? '#111827' : color === 'white' ? '#f9fafb' : color === 'wine' ? '#722F37' : '#3b82f6' }}
+                        className={`w-10 h-10 rounded-full border-2 transition-all ${selectedColorName === color ? 'border-primary scale-110' : 'border-border hover:border-primary/50'}`}
+                        style={{ backgroundColor: swatch[color.toLowerCase()] ?? '#9ca3af' }}
                       />
                     ))}
                   </div>
@@ -190,8 +226,8 @@ const ProductDetail = () => {
                     </DialogContent>
                   </Dialog>
                 </div>
-                <div className="grid grid-cols-5 gap-2">
-                  {["S", "M", "L", "XL", "XXL"].map((size) => (
+                <div className="grid grid-cols-4 gap-2">
+                  {sizes.map((size) => (
                     <button 
                       key={size}
                       onClick={() => setSelectedSize(size)}

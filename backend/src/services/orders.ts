@@ -154,7 +154,23 @@ async function priceLines(items: CartLine[], userId?: string): Promise<PricedLin
 
 /* ------------------------------ order creation ---------------------------- */
 
-export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
+export interface Quote {
+  lines: PricedLine[];
+  subtotal: number;
+  shippingFee: number;
+  discount: number;
+  total: number;
+  promoId: string | null;
+  promoCode: string | null;
+}
+
+/** Prices a cart on the server: product prices, stock, shipping and promo code. Creates nothing. */
+export async function quoteOrder(input: {
+  items: CartLine[];
+  userId?: string;
+  deliveryMethod: DeliveryMethod;
+  promoCode?: string;
+}): Promise<Quote> {
   const lines = await priceLines(input.items, input.userId);
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
   const shippingFee = shippingFeeFor(input.deliveryMethod);
@@ -177,7 +193,11 @@ export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
     promoCode = promo.code;
   }
 
-  const total = subtotal - discount + shippingFee;
+  return { lines, subtotal, shippingFee, discount, total: subtotal - discount + shippingFee, promoId, promoCode };
+}
+
+export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
+  const { lines, subtotal, shippingFee, discount, total, promoId, promoCode } = await quoteOrder(input);
   const invoiced = !!input.invoiced;
 
   return prisma.$transaction(async (tx) => {

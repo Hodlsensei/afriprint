@@ -116,6 +116,7 @@ export interface Order {
   orderNumber: string;
   status: OrderStatus;
   paymentStatus: "UNPAID" | "PAID" | "FAILED" | "REFUNDED" | "INVOICED";
+  paymentProvider: "PAYSTACK" | "FLUTTERWAVE" | null;
   deliveryMethod: "STANDARD" | "EXPRESS";
   customer: { name: string; email: string; phone: string };
   shipping: { line1: string; line2: string | null; state: string; city: string };
@@ -192,7 +193,19 @@ export const catalog = {
 
 /* --------------------------------- orders --------------------------------- */
 
+export interface Quote {
+  lines: { productId: number; name: string; color: string; size: string; unitPrice: number; quantity: number; lineTotal: number }[];
+  subtotal: number;
+  shippingFee: number;
+  discount: number;
+  total: number;
+  promoCode: string | null;
+}
+
 export const orders = {
+  /** Server-side price check for the cart (also validates the promo code and stock). */
+  quote: (p: { items: CheckoutLine[]; deliveryMethod?: "STANDARD" | "EXPRESS"; promoCode?: string }) =>
+    post<Quote>("/api/orders/quote", p),
   /** Creates the order and returns a payment link; redirect the browser to payment.authorizationUrl. */
   checkout: (p: CheckoutPayload) =>
     post<{ order: Order; payment: { authorizationUrl: string; reference: string } | null; paymentError?: string }>(
