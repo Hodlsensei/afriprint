@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import path from "node:path";
 import { clientOrigins, env } from "./config/env";
 import { errorHandler, notFound } from "./middleware/error";
 import { adminRouter } from "./routes/admin";
@@ -57,6 +58,20 @@ export function createApp() {
   );
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
+
+  // No-code admin panel (products, prices, orders, downloads) at /admin. Plain files, no build step.
+  app.use(
+    "/admin",
+    (_req, res, next) => {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'",
+      );
+      res.setHeader("Cache-Control", "no-store");
+      next();
+    },
+    express.static(path.resolve(__dirname, "../admin"), { index: "index.html", dotfiles: "deny" }),
+  );
 
   app.use("/api/auth", authRouter);
   app.use("/api/products", productsRouter);

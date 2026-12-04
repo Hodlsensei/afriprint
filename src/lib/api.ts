@@ -79,6 +79,7 @@ export interface Variant {
   id: string;
   sku: string;
   color: string;
+  colorHex: string | null;
   size: string;
   inStock: boolean;
 }
@@ -94,6 +95,8 @@ export interface Product {
   customizationFee: number;
   image: string;
   printAreas: string[];
+  /** AVAILABLE can be bought; COMING_SOON and OUT_OF_STOCK are shown but not purchasable. */
+  status: "AVAILABLE" | "COMING_SOON" | "OUT_OF_STOCK";
   variants: Variant[];
 }
 
@@ -117,7 +120,8 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: "UNPAID" | "PAID" | "FAILED" | "REFUNDED" | "INVOICED";
   paymentProvider: "PAYSTACK" | "FLUTTERWAVE" | null;
-  deliveryMethod: "STANDARD" | "EXPRESS";
+  /** e.g. "Same day (Ibadan)" or "1-3 working days" */
+  deliveryEta: string | null;
   customer: { name: string; email: string; phone: string };
   shipping: { line1: string; line2: string | null; state: string; city: string };
   items: OrderItem[];
@@ -145,7 +149,6 @@ export interface CheckoutLine {
 export interface CheckoutPayload {
   customer: { name: string; email: string; phone: string };
   shipping: { line1: string; line2?: string; state: string; city: string };
-  deliveryMethod: "STANDARD" | "EXPRESS";
   paymentProvider: "PAYSTACK" | "FLUTTERWAVE";
   promoCode?: string;
   items: CheckoutLine[];
@@ -197,6 +200,10 @@ export interface Quote {
   lines: { productId: number; name: string; color: string; size: string; unitPrice: number; quantity: number; lineTotal: number }[];
   subtotal: number;
   shippingFee: number;
+  /** true until a delivery address is given: GIG Logistics prices by destination */
+  shippingPending: boolean;
+  deliveryEta: string | null;
+  shippingSource: "GIGL" | "FALLBACK" | null;
   discount: number;
   total: number;
   promoCode: string | null;
@@ -204,7 +211,7 @@ export interface Quote {
 
 export const orders = {
   /** Server-side price check for the cart (also validates the promo code and stock). */
-  quote: (p: { items: CheckoutLine[]; deliveryMethod?: "STANDARD" | "EXPRESS"; promoCode?: string }) =>
+  quote: (p: { items: CheckoutLine[]; shipping?: { state: string; city: string; line1?: string }; promoCode?: string }) =>
     post<Quote>("/api/orders/quote", p),
   /** Creates the order and returns a payment link; redirect the browser to payment.authorizationUrl. */
   checkout: (p: CheckoutPayload) =>

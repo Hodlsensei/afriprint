@@ -23,44 +23,34 @@ const ShippingPolicy = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted">
-                    <th className="text-left px-4 py-3 font-semibold">Zone</th>
-                    <th className="text-center px-4 py-3 font-semibold">Standard Rate</th>
-                    <th className="text-center px-4 py-3 font-semibold">Express Rate</th>
-                    <th className="text-center px-4 py-3 font-semibold">Standard Days</th>
-                    <th className="text-center px-4 py-3 font-semibold">Express Days</th>
+                    <th className="text-left px-4 py-3 font-semibold">Destination</th>
+                    <th className="text-center px-4 py-3 font-semibold">Delivery time</th>
+                    <th className="text-center px-4 py-3 font-semibold">Delivery fee</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[
-                    { zone: "Lagos", sr: "₦1,800", er: "₦3,600", sd: "2–3 days", ed: "Same/Next day" },
-                    { zone: "South-West Nigeria", sr: "₦2,400", er: "₦4,800", sd: "3–4 days", ed: "1–2 days" },
-                    { zone: "Other Nigerian States", sr: "₦3,000", er: "₦6,000", sd: "4–6 days", ed: "2–3 days" },
-                    { zone: "West Africa", sr: "₦6,000", er: "₦12,000", sd: "7–10 days", ed: "4–5 days" },
-                    { zone: "East Africa", sr: "₦8,400", er: "₦16,800", sd: "10–14 days", ed: "5–7 days" },
-                    { zone: "Southern Africa", sr: "₦9,600", er: "₦19,200", sd: "10–14 days", ed: "5–7 days" },
-                    { zone: "North Africa", sr: "₦9,600", er: "₦19,200", sd: "12–16 days", ed: "6–8 days" },
-                    { zone: "International", sr: "₦14,400", er: "₦30,000", sd: "14–21 days", ed: "7–10 days" }
+                    { zone: "Ibadan", days: "Same day", fee: "Calculated by GIG Logistics at checkout" },
+                    { zone: "Other states in Nigeria", days: "1–3 working days", fee: "Calculated by GIG Logistics at checkout" },
                   ].map((row, i) => (
                     <tr key={i} className="border-t border-border">
                       <td className="px-4 py-3 font-medium text-foreground">{row.zone}</td>
-                      <td className="px-4 py-3 text-center text-foreground">{row.sr}</td>
-                      <td className="px-4 py-3 text-center text-foreground">{row.er}</td>
-                      <td className="px-4 py-3 text-center text-muted-foreground">{row.sd}</td>
-                      <td className="px-4 py-3 text-center text-muted-foreground">{row.ed}</td>
+                      <td className="px-4 py-3 text-center text-muted-foreground">{row.days}</td>
+                      <td className="px-4 py-3 text-center text-muted-foreground">{row.fee}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">* Delivery times are estimates from the date of dispatch. Production time (1–3 days) is additional.</p>
+          <p className="text-xs text-muted-foreground mt-2">* All deliveries are handled by GIG Logistics. Delivery times start from dispatch. Production time (1–3 days) is additional.</p>
         </div>
 
         <div className="space-y-8">
           <div id="processing">
             <h2 className="font-bold text-xl text-foreground mb-3">1. Order Processing Time</h2>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              All orders include a production time before shipping. Standard production takes 1–3 business days depending on the product type and current order volume. Express production (available on select products) takes 24 hours. Production time is separate from shipping time.
+              All orders include a production time before shipping. Standard production takes 1–3 business days depending on the product type and current order volume. Production time is separate from shipping time.
             </p>
           </div>
 
@@ -74,7 +64,7 @@ const ShippingPolicy = () => {
           <div id="couriers">
             <h2 className="font-bold text-xl text-foreground mb-3">3. Our Courier Partners</h2>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              We partner with: Sendbox (Lagos and major cities, same-day available); GIG Logistics (nationwide Nigeria); Kwik Delivery (Lagos same-day); DHL Nigeria (premium domestic and international); Africa-wide logistics partners for pan-African deliveries.
+              All deliveries are handled by GIG Logistics. The delivery fee and delivery time for your address are calculated by GIG Logistics at checkout: same day within Ibadan and 1–3 working days to other states.
             </p>
           </div>
 

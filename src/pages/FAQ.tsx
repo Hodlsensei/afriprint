@@ -9,7 +9,7 @@ const faqs = [
   {
     category: "Ordering & Payments",
     items: [
-      { q: "What payment methods do you accept?", a: "We accept all major credit/debit cards, bank transfers, USSD, and mobile money via Paystack and Flutterwave." },
+      { q: "What payment methods do you accept?", a: "We accept all major credit/debit cards, bank transfers, USSD, and mobile money via Paystack." },
       { q: "Is there a minimum order quantity?", a: "No! You can order just 1 item, or 10,000 items. However, we offer significant discounts for bulk orders." },
       { q: "Can I change my order after placing it?", a: "Orders enter our production queue almost immediately. If you need to make a change, please contact us within 1 hour of placing your order." }
     ]

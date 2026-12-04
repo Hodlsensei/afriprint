@@ -19,10 +19,13 @@ export const productDto = (p: ProductFull) => ({
   customizationFee: p.customizationFee,
   image: p.image,
   printAreas: p.printAreas,
+  /** AVAILABLE | COMING_SOON | OUT_OF_STOCK */
+  status: p.status,
   variants: p.variants.map((v) => ({
     id: v.id,
     sku: v.sku,
     color: v.color,
+    colorHex: v.colorHex,
     size: v.size,
     inStock: v.stock > 0,
   })),

@@ -13,7 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:launch": "cross-env SEED_FORCE=1 tsx prisma/seed.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -23,12 +24,13 @@
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
     "express": "^4.21.1",
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "multer": "^2.0.0",
+    "multer": "^2.5.0",
     "nodemailer": "^6.9.16",
     "zod": "^3.23.8"
   },
@@ -41,6 +43,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.9.0",
     "@types/nodemailer": "^6.4.17",
+    "cross-env": "^10.1.0",
     "prisma": "^6.19.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"

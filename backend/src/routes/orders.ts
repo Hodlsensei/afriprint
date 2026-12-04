@@ -31,7 +31,6 @@ const checkoutLimiter = rateLimit({
 const checkoutSchema = z.object({
   customer: customerSchema,
   shipping: shippingSchema,
-  deliveryMethod: z.enum(["STANDARD", "EXPRESS"]).default("STANDARD"),
   paymentProvider: z.enum(["PAYSTACK", "FLUTTERWAVE"]).default("PAYSTACK"),
   promoCode: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(1000).optional(),
@@ -46,7 +45,15 @@ ordersRouter.post(
     const body = z
       .object({
         items: z.array(lineSchema).min(1).max(50),
-        deliveryMethod: z.enum(["STANDARD", "EXPRESS"]).default("STANDARD"),
+        // Optional: GIG Logistics prices by destination, so the cart (no address yet) shows shipping as pending.
+        shipping: z
+          .object({
+            state: z.string().trim().min(2).max(60),
+            city: z.string().trim().min(2).max(80),
+            line1: z.string().trim().max(200).optional(),
+            line2: z.string().trim().max(200).optional(),
+          })
+          .optional(),
         promoCode: z.string().trim().max(40).optional(),
       })
       .parse(req.body);
@@ -63,6 +70,9 @@ ordersRouter.post(
       })),
       subtotal: q.subtotal,
       shippingFee: q.shippingFee,
+      shippingPending: q.shippingPending,
+      deliveryEta: q.deliveryEta,
+      shippingSource: q.shippingSource,
       discount: q.discount,
       total: q.total,
       promoCode: q.promoCode,

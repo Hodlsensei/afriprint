@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Shield, CheckCircle2, Loader2 } from "lucide-react";
+import { Shield, CheckCircle2, Loader2, Truck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,8 @@ const NIGERIAN_STATES = [
   "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara",
 ];
 
-type Method = "STANDARD" | "EXPRESS";
-type Provider = "PAYSTACK" | "FLUTTERWAVE";
+// Payments go through Paystack; delivery is priced and carried out by GIG Logistics.
+const PROVIDER = "PAYSTACK" as const;
 
 const readPromo = () => {
   try {
@@ -34,11 +34,10 @@ const Checkout = () => {
   const { items, count } = useCart();
 
   const [form, setForm] = useState({ name: "", email: "", phone: "", line1: "", line2: "", state: "", city: "" });
-  const [method, setMethod] = useState<Method>("STANDARD");
-  const [provider, setProvider] = useState<Provider>("PAYSTACK");
   const [promoInput, setPromoInput] = useState(readPromo());
   const [promo, setPromo] = useState(readPromo());
-  const [quotes, setQuotes] = useState<Partial<Record<Method, Quote>>>({});
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,39 +50,43 @@ const Checkout = () => {
     setForm((f) => ({ ...f, name: f.name || user.name, email: f.email || user.email, phone: f.phone || (user.phone ?? "") }));
   }, [user]);
 
-  // Real totals from the server, for both delivery options.
+  // Real totals from the server. Once state + city are filled in, GIG Logistics prices the delivery.
+  const hasDestination = form.state.trim().length > 1 && form.city.trim().length > 1;
   useEffect(() => {
     if (items.length === 0) return;
     let cancelled = false;
-    const lines = cart.toLines(items);
-    Promise.all(
-      (["STANDARD", "EXPRESS"] as Method[]).map((m) =>
-        orders.quote({ items: lines, deliveryMethod: m, promoCode: promo || undefined }).then((q) => [m, q] as const),
-      ),
-    )
-      .then((pairs) => {
-        if (cancelled) return;
-        setQuotes(Object.fromEntries(pairs));
-        setQuoteError("");
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const message = err instanceof ApiError ? err.message : "Could not reach the server";
-        if (promo && /promo/i.test(message)) {
-          toast({ title: "Promo code not applied", description: message, variant: "destructive" });
-          setPromo("");
-          setPromoInput("");
-        } else {
-          setQuoteError(message);
-        }
-      });
+    setQuoting(true);
+    const timer = setTimeout(() => {
+      orders
+        .quote({
+          items: cart.toLines(items),
+          shipping: hasDestination ? { state: form.state, city: form.city.trim(), line1: form.line1.trim() || undefined } : undefined,
+          promoCode: promo || undefined,
+        })
+        .then((q) => {
+          if (cancelled) return;
+          setQuote(q);
+          setQuoteError("");
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          const message = err instanceof ApiError ? err.message : "Could not reach the server";
+          if (promo && /promo/i.test(message)) {
+            toast({ title: "Promo code not applied", description: message, variant: "destructive" });
+            setPromo("");
+            setPromoInput("");
+          } else {
+            setQuoteError(message);
+          }
+        })
+        .finally(() => !cancelled && setQuoting(false));
+    }, 450);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, promo]);
-
-  const quote = quotes[method];
+  }, [items, promo, hasDestination, form.state, form.city, form.line1]);
 
   const applyPromo = () => {
     const code = promoInput.trim().toUpperCase();
@@ -107,15 +110,14 @@ const Checkout = () => {
       const res = await orders.checkout({
         customer: { name: form.name, email: form.email, phone: form.phone },
         shipping: { line1: form.line1, line2: form.line2 || undefined, state: form.state, city: form.city },
-        deliveryMethod: method,
-        paymentProvider: provider,
+        paymentProvider: PROVIDER,
         promoCode: promo || undefined,
         items: cart.toLines(items),
       });
 
       // The confirmation page reads this when the gateway redirect doesn't carry the order.
       try {
-        sessionStorage.setItem("afrprint_last_order", JSON.stringify({ order: res.order, provider }));
+        sessionStorage.setItem("afrprint_last_order", JSON.stringify({ order: res.order, provider: PROVIDER }));
         sessionStorage.removeItem("afrprint_promo");
       } catch {
         /* ignore */
@@ -221,60 +223,41 @@ const Checkout = () => {
             </div>
 
             <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="font-bold text-lg text-foreground mb-4">Delivery Method</h2>
-              <div className="space-y-3">
-                <label className={optionClass(method === "STANDARD")}>
-                  <div className="flex items-center gap-3">
-                    <input type="radio" name="delivery" className="accent-primary" checked={method === "STANDARD"} onChange={() => setMethod("STANDARD")} />
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">Standard Delivery</p>
-                      <p className="text-xs text-muted-foreground">3–5 business days</p>
-                    </div>
-                  </div>
-                  <span className="font-semibold text-sm text-foreground">{quotes.STANDARD ? formatNaira(quotes.STANDARD.shippingFee) : "…"}</span>
-                </label>
-                <label className={optionClass(method === "EXPRESS")}>
-                  <div className="flex items-center gap-3">
-                    <input type="radio" name="delivery" className="accent-primary" checked={method === "EXPRESS"} onChange={() => setMethod("EXPRESS")} />
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">Express Delivery</p>
-                      <p className="text-xs text-muted-foreground">Same-day / Next day (Lagos)</p>
-                    </div>
-                  </div>
-                  <span className="font-semibold text-sm text-foreground">{quotes.EXPRESS ? formatNaira(quotes.EXPRESS.shippingFee) : "…"}</span>
-                </label>
+              <h2 className="font-bold text-lg text-foreground mb-4 flex items-center gap-2"><Truck className="w-5 h-5 text-primary" /> Delivery by GIG Logistics</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Same-day delivery within Ibadan. Delivery to other states takes 1–3 working days. GIG Logistics calculates your delivery fee from your address.
+              </p>
+              <div className="flex items-center justify-between p-4 rounded-xl border-2 border-primary bg-primary/5">
+                <div>
+                  <p className="font-semibold text-sm text-foreground">{quote && !quote.shippingPending ? quote.deliveryEta : "Enter your state and city"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {quote && !quote.shippingPending ? "Estimated delivery time once your order is dispatched" : "We'll show your delivery fee and time here"}
+                  </p>
+                </div>
+                <span className="font-semibold text-sm text-foreground">
+                  {quote && !quote.shippingPending ? formatNaira(quote.shippingFee) : quoting && hasDestination ? "…" : "—"}
+                </span>
               </div>
             </div>
 
             <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="font-bold text-lg text-foreground mb-4">Payment Method</h2>
-              <div className="space-y-3">
-                <label className={optionClass(provider === "PAYSTACK")}>
-                  <div className="flex items-center gap-3">
-                    <input type="radio" name="payment" className="accent-primary" checked={provider === "PAYSTACK"} onChange={() => setProvider("PAYSTACK")} />
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">Paystack</p>
-                      <p className="text-xs text-muted-foreground">Cards, bank transfer, USSD</p>
-                    </div>
+              <h2 className="font-bold text-lg text-foreground mb-4">Payment</h2>
+              <div className={optionClass(true)}>
+                <div className="flex items-center gap-3">
+                  <input type="radio" name="payment" className="accent-primary" checked readOnly />
+                  <div>
+                    <p className="font-semibold text-sm text-foreground">Pay with Paystack</p>
+                    <p className="text-xs text-muted-foreground">Cards, bank transfer, USSD. You'll be taken to Paystack's secure page.</p>
                   </div>
-                </label>
-                <label className={optionClass(provider === "FLUTTERWAVE")}>
-                  <div className="flex items-center gap-3">
-                    <input type="radio" name="payment" className="accent-primary" checked={provider === "FLUTTERWAVE"} onChange={() => setProvider("FLUTTERWAVE")} />
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">Flutterwave</p>
-                      <p className="text-xs text-muted-foreground">All African payment methods</p>
-                    </div>
-                  </div>
-                </label>
+                </div>
               </div>
             </div>
 
             {quoteError && <p className="text-sm text-destructive bg-destructive/10 rounded-lg p-3">{quoteError}</p>}
 
-            <Button className="w-full h-14 text-base font-semibold gap-2" onClick={placeOrder} disabled={submitting || !quote || !!quoteError}>
+            <Button className="w-full h-14 text-base font-semibold gap-2" onClick={placeOrder} disabled={submitting || quoting || !quote || quote.shippingPending || !!quoteError}>
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
-              {submitting ? "Placing order…" : `Place Order — ${quote ? formatNaira(quote.total) : "…"}`}
+              {submitting ? "Placing order…" : quote && !quote.shippingPending ? `Pay ${formatNaira(quote.total)} with Paystack` : "Enter your address to continue"}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
               🔒 256-bit SSL Secured. By placing this order, you agree to our <Link className="text-primary underline" to="/terms">Terms & Conditions</Link>.
@@ -307,12 +290,12 @@ const Checkout = () => {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="font-semibold">{quote ? formatNaira(quote.shippingFee) : "…"}</span>
+                  <span className="text-muted-foreground">Delivery (GIG Logistics)</span>
+                  <span className="font-semibold">{quote && !quote.shippingPending ? formatNaira(quote.shippingFee) : "Calculated from your address"}</span>
                 </div>
                 <div className="border-t border-border pt-2 flex justify-between">
                   <span className="font-bold text-foreground">Total</span>
-                  <span className="font-bold text-lg text-foreground">{quote ? formatNaira(quote.total) : "…"}</span>
+                  <span className="font-bold text-lg text-foreground">{quote ? formatNaira(quote.total) : "…"}{quote?.shippingPending ? " + delivery" : ""}</span>
                 </div>
               </div>
               <div className="flex gap-2">

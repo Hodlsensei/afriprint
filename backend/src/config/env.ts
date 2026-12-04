@@ -21,8 +21,19 @@ const schema = z.object({
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),
 
-  SHIPPING_STANDARD: z.coerce.number().int().nonnegative().default(1500),
-  SHIPPING_EXPRESS: z.coerce.number().int().nonnegative().default(3000),
+  // GIG Logistics (delivery). Leave GIGL_EMAIL / GIGL_PASSWORD empty until GIG gives you API access.
+  GIGL_BASE_URL: z.string().default("https://thirdpartynode.theagilitysystems.com"),
+  GIGL_EMAIL: z.string().optional(),
+  GIGL_PASSWORD: z.string().optional(),
+  // Where parcels are picked up from.
+  PICKUP_NAME: z.string().default("AfrPrint"),
+  PICKUP_PHONE: z.string().default(""),
+  PICKUP_ADDRESS: z.string().default("Ibadan, Oyo State"),
+  PICKUP_STATE: z.string().default("Oyo"),
+  PICKUP_CITY: z.string().default("Ibadan"),
+  // Backup delivery fees (NGN) used ONLY when GIG Logistics cannot be reached. Replace with GIG's real prices.
+  FALLBACK_SHIPPING_IBADAN: z.coerce.number().int().nonnegative().default(1500),
+  FALLBACK_SHIPPING_INTERSTATE: z.coerce.number().int().nonnegative().default(3500),
 
   PAYSTACK_SECRET_KEY: z.string().optional(),
   PAYSTACK_BASE_URL: z.string().default("https://api.paystack.co"),

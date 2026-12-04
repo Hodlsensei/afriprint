@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { garmentImage, plainTile } from "@/lib/images";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Palette, Printer, Truck, Upload, LayoutTemplate, Box, FileText, MonitorPlay, Code2, Phone, Mail, Zap, Globe2, Sparkles, ShieldCheck, MapPin, Star, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,11 +7,12 @@ import { SEOHead } from "@/components/SEOHead";
 
 const Index = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  // Clean product mock-ups (no AI artwork). Swap for real photos whenever you have them.
   const heroImages = [
-    "https://vibe.filesafe.space/1779608567073341451/assets/68aeae0c-fc0a-462a-ab5c-bcc35ba30488.png",
-    "https://vibe.filesafe.space/1779608567073341451/assets/33a426ea-a038-4553-a3b6-01d6ce3081db.png",
-    "https://vibe.filesafe.space/1779608567073341451/assets/0dfa86a6-9f23-4ae4-9f10-af08cf781d7b.png",
-    "https://vibe.filesafe.space/1779608567073341451/assets/d71afc95-3a31-4a4f-9e8e-b726c2492bdd.png"
+    garmentImage("tshirt", "#111827"),
+    garmentImage("hoodie", "#1e3a8a"),
+    garmentImage("sweatshirt", "#9ca3af"),
+    garmentImage("tshirt", "#f9fafb"),
   ];
 
   useEffect(() => {
@@ -141,14 +143,14 @@ const Index = () => {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-6">
             {[
-              { title: "Apparel", desc: "T-shirts, hoodies, polo shirts, caps & more", icon: "👕", img: "https://vibe.filesafe.space/1779608567073341451/assets/33a426ea-a038-4553-a3b6-01d6ce3081db.png" },
-              { title: "Drinkware", desc: "Mugs, water bottles, tumblers & flasks", icon: "☕", img: "https://vibe.filesafe.space/1779608567073341451/assets/762f561b-b88c-4860-bd36-e0c2588907c0.png" },
-              { title: "Phone Cases", desc: "All major iPhone and Android brands supported", icon: "📱", img: "https://vibe.filesafe.space/1779608567073341451/assets/68aeae0c-fc0a-462a-ab5c-bcc35ba30488.png" },
-              { title: "Wall Art & Canvas", desc: "Posters, framed prints, canvas wraps", icon: "🖼️", img: "https://vibe.filesafe.space/1779608567073341451/assets/d71afc95-3a31-4a4f-9e8e-b726c2492bdd.png" },
-              { title: "Bags & Accessories", desc: "Tote bags, backpacks, lanyards & keychains", icon: "🎒", img: "https://vibe.filesafe.space/1779608567073341451/assets/0dfa86a6-9f23-4ae4-9f10-af08cf781d7b.png" },
-              { title: "Stationery", desc: "Branded notebooks, pens, folders, planners", icon: "📋", img: "https://vibe.filesafe.space/1779608567073341451/assets/3f128248-5d6d-4c07-aefa-45d34b4bb434.png" },
-              { title: "Promotional Items", desc: "Branded giveaways for events and businesses", icon: "🎁", img: "https://vibe.filesafe.space/1779608567073341451/assets/85605be3-133b-44c4-9c75-7920b93e1396.png" },
-              { title: "Custom Packaging", desc: "Boxes, stickers, tissue paper, wrapping", icon: "🏷️", img: "https://vibe.filesafe.space/1779608567073341451/assets/35f62dac-6c8b-4df5-b60e-755b2e9ffd77.png" }
+              { title: "Apparel", desc: "T-shirts, hoodies, polo shirts, caps & more", icon: "👕", img: garmentImage("hoodie", "#9ca3af") },
+              { title: "Drinkware", desc: "Mugs, water bottles, tumblers & flasks", icon: "☕", img: plainTile("Drinkware") },
+              { title: "Phone Cases", desc: "All major iPhone and Android brands supported", icon: "📱", img: plainTile("Phone Cases") },
+              { title: "Wall Art & Canvas", desc: "Posters, framed prints, canvas wraps", icon: "🖼️", img: plainTile("Wall Art & Canvas") },
+              { title: "Bags & Accessories", desc: "Tote bags, backpacks, lanyards & keychains", icon: "🎒", img: plainTile("Bags & Accessories") },
+              { title: "Stationery", desc: "Branded notebooks, pens, folders, planners", icon: "📋", img: plainTile("Stationery") },
+              { title: "Promotional Items", desc: "Branded giveaways for events and businesses", icon: "🎁", img: plainTile("Promotional Items") },
+              { title: "Custom Packaging", desc: "Boxes, stickers, tissue paper, wrapping", icon: "🏷️", img: plainTile("Custom Packaging") }
             ].map((product, i) => (
               <Link key={i} to="/products" className="group block relative h-48 sm:h-56 rounded-xl overflow-hidden bg-slate-200">
                 <img src={product.img} alt={product.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
@@ -189,15 +191,15 @@ const Index = () => {
           </div>
           <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
             {[
-              "https://vibe.filesafe.space/1779608567073341451/assets/31fddf19-8f0d-4c72-8777-b79e7ec3a87d.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/762f561b-b88c-4860-bd36-e0c2588907c0.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/68aeae0c-fc0a-462a-ab5c-bcc35ba30488.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/d71afc95-3a31-4a4f-9e8e-b726c2492bdd.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/0dfa86a6-9f23-4ae4-9f10-af08cf781d7b.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/3f128248-5d6d-4c07-aefa-45d34b4bb434.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/158ce720-5396-400f-94f2-a22ddb87a739.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/885511da-5d52-40f6-a1ad-5223b31eb0d1.png",
-              "https://vibe.filesafe.space/1779608567073341451/assets/6bdbdd01-69ac-448e-9ce5-5b947f03b891.png"
+              garmentImage("tshirt", "#111827"),
+              garmentImage("hoodie", "#2563eb"),
+              garmentImage("sweatshirt", "#f9fafb"),
+              garmentImage("tshirt", "#16a34a"),
+              garmentImage("sweatshirt", "#1e3a8a"),
+              garmentImage("hoodie", "#111827"),
+              garmentImage("tshirt", "#9ca3af"),
+              garmentImage("sweatshirt", "#dc2626"),
+              garmentImage("hoodie", "#f9fafb"),
             ].map((img, i) => (
               <Link key={i} to="/products" className="break-inside-avoid block rounded-xl overflow-hidden bg-slate-100 group relative">
                 <img src={img} alt="Portfolio item" className="w-full h-auto object-cover" />
@@ -217,7 +219,7 @@ const Index = () => {
             <div>
               <p className="text-primary font-semibold text-sm uppercase tracking-widest mb-3">Design Library</p>
               <h2 className="font-bold text-3xl sm:text-4xl lg:text-5xl text-slate-900">Pick a Design. Make It Yours.</h2>
-              <p className="text-slate-500 text-lg mt-4 max-w-2xl">Browse hundreds of professionally designed templates. Choose one, customize it with your name or brand, and it's ready to print.</p>
+              <p className="text-slate-500 text-lg mt-4 max-w-2xl">Our ready-made design templates are out of stock for now and will be back soon. In the meantime, you can customize a T-shirt, sweatshirt or hoodie with your own design.</p>
             </div>
             <Link to="/designs" className="shrink-0">
               <Button variant="outline" className="font-semibold">Browse All Designs →</Button>
@@ -234,11 +236,11 @@ const Index = () => {
 
           <div className="flex overflow-x-auto pb-8 -mx-4 px-4 sm:mx-0 sm:px-0 gap-6 snap-x hide-scrollbar">
             {[
-              { title: "Lagos Nights", cat: "Afrobeats", img: "https://vibe.filesafe.space/1779608567073341451/assets/7d26c98f-00c5-47c9-aa4f-6cc05bf5138b.png", trending: true, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">LAGOS</text></svg>` },
-              { title: "CEO Mindset", cat: "Business", img: "https://vibe.filesafe.space/1779608567073341451/assets/f4da6f08-46c5-4d18-827e-070bd765f393.png", trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">CEO</text></svg>` },
-              { title: "Grace Over Grind", cat: "Faith", img: "https://vibe.filesafe.space/1779608567073341451/assets/78df8939-6dae-4163-84d1-07f743115d34.png", trending: true, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">GRACE</text></svg>` },
-              { title: "Naija Boy", cat: "Pop Culture", img: "https://vibe.filesafe.space/1779608567073341451/assets/33c94c37-7ef8-483b-b112-20ca26fe6c12.png", trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">NAIJA</text></svg>` },
-              { title: "African Roots", cat: "Art", img: "https://vibe.filesafe.space/1779608567073341451/assets/b3ee6588-73f7-4306-af6c-b1c34bd762f0.png", trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">ROOTS</text></svg>` }
+              { title: "Lagos Nights", cat: "Afrobeats", img: plainTile("Lagos Nights"), trending: true, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">LAGOS</text></svg>` },
+              { title: "CEO Mindset", cat: "Business", img: plainTile("CEO Mindset"), trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">CEO</text></svg>` },
+              { title: "Grace Over Grind", cat: "Faith", img: plainTile("Grace Over Grind"), trending: true, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">GRACE</text></svg>` },
+              { title: "Naija Boy", cat: "Pop Culture", img: plainTile("Naija Boy"), trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">NAIJA</text></svg>` },
+              { title: "African Roots", cat: "Art", img: plainTile("African Roots"), trending: false, layer: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">ROOTS</text></svg>` }
             ].map((design, i) => (
               <div key={i} className="min-w-[280px] w-[280px] sm:min-w-[320px] sm:w-[320px] snap-start group cursor-pointer">
                 <div className="relative rounded-2xl overflow-hidden bg-slate-100 aspect-square mb-4">
@@ -249,11 +251,7 @@ const Index = () => {
                     </div>
                   )}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-<Link to={`/product/1?readyMade=true&designTitle=${encodeURIComponent(design.title)}&designPrice=${encodeURIComponent(design.trending ? '₦2,400' : 'Free')}&designImg=${encodeURIComponent(design.layer)}`}>
-                      <Button variant="secondary" className="bg-white text-slate-900 hover:bg-slate-100 font-semibold">
-                        Use This Design
-                      </Button>
-                    </Link>
+<span className="bg-white text-slate-900 font-semibold text-sm px-4 py-2 rounded-lg">Out of Stock</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
@@ -718,21 +716,21 @@ const Index = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {[
               {
-                img: "https://vibe.filesafe.space/1779608567073341451/assets/a9b351f8-34e1-4950-b77f-d91a54d5d2d6.png",
+                img: plainTile("Business Tips"),
                 tag: "Business Tips",
                 title: "How to Start a Custom Merch Business in Nigeria With Zero Inventory",
                 desc: "A step-by-step guide for entrepreneurs ready to build a product brand without the risk of holding stock.",
                 readTime: "8 min read"
               },
               {
-                img: "https://vibe.filesafe.space/1779608567073341451/assets/d3d201d2-bb18-4cc3-add2-0dfba22ac8dc.png",
+                img: plainTile("Product Guide"),
                 tag: "Product Guide",
                 title: "10 Profitable Custom Products to Sell Online in Africa Right Now",
                 desc: "From branded apparel to corporate gifts here are the products with the highest margins and demand.",
                 readTime: "6 min read"
               },
               {
-                img: "https://vibe.filesafe.space/1779608567073341451/assets/fb5665bb-ce4d-42a5-bf14-547c713ae56a.png",
+                img: plainTile("Tutorial"),
                 tag: "Tutorial",
                 title: "How to Connect a Print-on-Demand API to Your WooCommerce Store",
                 desc: "A plain-English technical guide for business owners ready to automate their merchandise fulfillment.",

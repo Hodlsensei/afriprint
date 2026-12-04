@@ -5,8 +5,10 @@
     "name": "Classic Round Neck T-Shirt",
     "category": "Apparel",
     "spec": "100% Combed Cotton",
-    "price": 5400,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/4a130c9f-6605-4f84-be96-78f6e9f61024.png"
+    "price": 8000,
+    "image": "",
+    "status": "AVAILABLE",
+    "weightGrams": 250
   },
   {
     "id": 2,
@@ -14,8 +16,10 @@
     "name": "Premium Hoodie",
     "category": "Apparel",
     "spec": "80% Cotton, 20% Polyester",
-    "price": 14400,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/b8cd6476-b250-4348-ab34-93b7de904ed5.png"
+    "price": 14500,
+    "image": "",
+    "status": "AVAILABLE",
+    "weightGrams": 600
   },
   {
     "id": 3,
@@ -24,7 +28,9 @@
     "category": "Drinkware",
     "spec": "Ceramic",
     "price": 4200,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/6447c3cd-bf04-439c-b440-72988ff32c74.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 400
   },
   {
     "id": 4,
@@ -33,7 +39,9 @@
     "category": "Drinkware",
     "spec": "Stainless Steel",
     "price": 7800,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/1e4a8505-50dc-4518-b374-9e38e414203a.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 450
   },
   {
     "id": 5,
@@ -42,7 +50,9 @@
     "category": "Phone Cases",
     "spec": "Hard Plastic",
     "price": 6000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/3dab67f2-603a-469d-a94d-da5cf0a5fa26.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 6,
@@ -51,7 +61,9 @@
     "category": "Home & Living",
     "spec": "Canvas & Wood Frame",
     "price": 18000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/d13c0666-50e7-4c05-87cf-8ff6ff71233c.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 7,
@@ -60,7 +72,9 @@
     "category": "Bags & Accessories",
     "spec": "Cotton Canvas",
     "price": 4800,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/abf30c00-6a43-4002-96f4-14e7ba11129f.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 8,
@@ -69,7 +83,9 @@
     "category": "Stationery",
     "spec": "PU Cover, 100gsm Paper",
     "price": 3600,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/c64f91b5-89d5-4f64-b456-776d808fa36d.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 9,
@@ -78,7 +94,9 @@
     "category": "Corporate Wear",
     "spec": "100% Cotton Pique",
     "price": 9000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/a313a9df-0bd7-473d-b4cf-79088b8d27bd.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 250
   },
   {
     "id": 10,
@@ -87,7 +105,9 @@
     "category": "Drinkware",
     "spec": "Stainless Steel Double-Wall",
     "price": 6600,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/43e2ccac-f796-44b3-b0c9-15ba4ee819b4.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 500
   },
   {
     "id": 11,
@@ -96,7 +116,9 @@
     "category": "Phone Cases",
     "spec": "TPU Rubber",
     "price": 5400,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/d3f25771-5d10-43c5-9b6a-7df18fe6326d.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 12,
@@ -105,7 +127,9 @@
     "category": "Promotional Gifts",
     "spec": "Aluminum & Plastic",
     "price": 3000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/4f786698-bf70-4b6a-a61a-13e68ee9cae4.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 13,
@@ -114,7 +138,9 @@
     "category": "Apparel",
     "spec": "Cotton Twill",
     "price": 4800,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/a36b020a-7a69-4a91-9459-047fdee53623.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 120
   },
   {
     "id": 14,
@@ -123,7 +149,9 @@
     "category": "Home Decor",
     "spec": "Photo Paper & Wood Frame",
     "price": 12000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/b511519a-6896-4043-9a6f-e97ee2c26bbf.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 15,
@@ -132,7 +160,9 @@
     "category": "Corporate Wear",
     "spec": "Polyester",
     "price": 1800,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/c9d8d1a0-3018-4404-933f-4697ab0e2c8d.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 16,
@@ -141,7 +171,9 @@
     "category": "Corporate Wear",
     "spec": "100% Cotton Pique",
     "price": 10800,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/594a4242-29a3-4481-9984-361d7c48a12a.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 250
   },
   {
     "id": 17,
@@ -150,7 +182,9 @@
     "category": "Home Decor",
     "spec": "Polyester Satin",
     "price": 6000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/b203de81-5a08-483d-a7f2-9f4908630368.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 18,
@@ -159,7 +193,9 @@
     "category": "Bags & Accessories",
     "spec": "Oxford Polyester",
     "price": 15600,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/f4f295fc-4ca8-46f7-a460-20bd1a0a081d.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 19,
@@ -168,7 +204,9 @@
     "category": "Promotional Gifts",
     "spec": "PVC Vinyl",
     "price": 24000,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/c2b7f477-4baf-463e-ab29-275a7a598c3a.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
   },
   {
     "id": 20,
@@ -177,6 +215,19 @@
     "category": "Promotional Gifts",
     "spec": "Vinyl",
     "price": 1200,
-    "image": "https://vibe.filesafe.space/1779608567073341451/assets/9e568b15-f191-4df3-b698-354d199e155d.png"
+    "image": "",
+    "status": "COMING_SOON",
+    "weightGrams": 300
+  },
+  {
+    "id": 21,
+    "slug": "classic-sweatshirt",
+    "name": "Classic Sweatshirt",
+    "category": "Apparel",
+    "spec": "320gsm Cotton Fleece",
+    "price": 11500,
+    "image": "",
+    "status": "AVAILABLE",
+    "weightGrams": 450
   }
 ]

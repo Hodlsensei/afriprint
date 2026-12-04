@@ -1,4 +1,5 @@
 import { Clock, ArrowRight, Search } from "lucide-react";
+import { plainTile } from "@/lib/images";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { SEOHead } from "@/components/SEOHead";
@@ -17,7 +18,7 @@ const Blog = () => {
       desc: "A step-by-step guide for entrepreneurs ready to build a product brand without the risk of holding stock.",
       date: "May 15, 2025",
       readTime: "8 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/2cdd6271-19c0-48ba-ad21-143e37c1c46a.jpg",
+      image: plainTile("How to Start a Custom Merch Business in Nigeria With Zero Inventory"),
       featured: true
     },
     {
@@ -27,7 +28,7 @@ const Blog = () => {
       desc: "From branded apparel to corporate gifts — here are the products with the highest margins and demand.",
       date: "May 10, 2025",
       readTime: "6 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/4a61dbf3-9008-4892-8ecc-4b3acf757a1c.jpg"
+      image: plainTile("10 Profitable Custom Products to Sell Online in Africa Right Now")
     },
     {
       id: 3,
@@ -36,7 +37,7 @@ const Blog = () => {
       desc: "A plain-English technical guide for business owners ready to automate their merchandise fulfillment.",
       date: "May 5, 2025",
       readTime: "10 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/fed8eb13-3c6c-4e43-97a8-c415aac69b47.jpg"
+      image: plainTile("How to Connect a Print-on-Demand API to Your WooCommerce Store")
     },
     {
       id: 4,
@@ -45,7 +46,7 @@ const Blog = () => {
       desc: "What sells, what doesn't, and how to create designs that resonate with Nigerian and African audiences.",
       date: "Apr 28, 2025",
       readTime: "7 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/3f55f555-a1dc-4423-b177-fcf8518c4de5.jpg"
+      image: plainTile("The Ultimate Guide to T-Shirt Design for African Markets")
     },
     {
       id: 5,
@@ -54,7 +55,7 @@ const Blog = () => {
       desc: "Understanding the differences between printing methods helps you make the best choice for quality and budget.",
       date: "Apr 20, 2025",
       readTime: "5 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/c9ddf3e6-b6f5-48b3-89bc-c83281910d57.jpg"
+      image: plainTile("DTG vs Screen Printing: Which Is Right for Your Order?")
     },
     {
       id: 6,
@@ -63,7 +64,7 @@ const Blog = () => {
       desc: "A case study on how one e-commerce brand automated their entire merch fulfillment and scaled rapidly.",
       date: "Apr 15, 2025",
       readTime: "9 min",
-      image: "https://vibe.filesafe.space/1779608567073341451/assets/c9ddf3e6-b6f5-48b3-89bc-c83281910d57.jpg"
+      image: plainTile("How StyleHub Nigeria Grew to 500 Orders/Month Using Our API")
     }
   ];
 

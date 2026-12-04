@@ -110,7 +110,10 @@ const Tracking = () => {
                 <span>Total</span><span>{formatNaira(order.total)}</span>
               </div>
               {order.trackingNumber && <p className="text-xs text-muted-foreground pt-2">Courier tracking number: <strong>{order.trackingNumber}</strong></p>}
-              {order.estimatedDelivery && order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
+              {order.deliveryEta && order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
+                <p className="text-xs text-muted-foreground">Delivery by GIG Logistics: {order.deliveryEta}</p>
+              )}
+              {order.estimatedDelivery && !order.deliveryEta && order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
                 <p className="text-xs text-muted-foreground">Estimated delivery: {new Date(order.estimatedDelivery).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p>
               )}
             </div>

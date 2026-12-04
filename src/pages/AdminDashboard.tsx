@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { plainTile } from "@/lib/images";
 import { SEOHead } from "@/components/SEOHead";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -262,10 +263,10 @@ const AdminDashboard = () => {
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
-                    "https://vibe.filesafe.space/1779608567073341451/assets/7d26c98f-00c5-47c9-aa4f-6cc05bf5138b.png",
-                    "https://vibe.filesafe.space/1779608567073341451/assets/f4da6f08-46c5-4d18-827e-070bd765f393.png",
-                    "https://vibe.filesafe.space/1779608567073341451/assets/78df8939-6dae-4163-84d1-07f743115d34.png",
-                    "https://vibe.filesafe.space/1779608567073341451/assets/33c94c37-7ef8-483b-b112-20ca26fe6c12.png",
+                    plainTile("upload 1"),
+                    plainTile("upload 2"),
+                    plainTile("upload 3"),
+                    plainTile("upload 4"),
                   ].map((img, i) => (
                     <div key={i} className="border rounded-lg p-3 group relative">
                       <div className="aspect-square bg-slate-100 rounded-md mb-3 overflow-hidden">

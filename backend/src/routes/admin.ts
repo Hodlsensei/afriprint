@@ -1,13 +1,31 @@
-import { Router } from "express";
-import { OrderStatus, PartnerStatus, Prisma, Role } from "@prisma/client";
-import { z } from "zod";
-import { ah, HttpError, parsePage, slugify } from "../lib/http";
-import { prisma } from "../lib/prisma";
-import { requireRole } from "../middleware/auth";
-import { orderInclude, serializeOrder, setOrderStatus } from "../services/orders";
-import { sendMail } from "../services/mail";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { Router } from "express";
+import ExcelJS from "exceljs";
+import multer from "multer";
+import { OrderStatus, PartnerStatus, PaymentStatus, Prisma, Role } from "@prisma/client";
+import { z } from "zod";
+import { env } from "../config/env";
+import { ah, HttpError, parsePage } from "../lib/http";
+import { prisma } from "../lib/prisma";
+import { requireRole } from "../middleware/auth";
+import { bookShipment, orderInclude, serializeOrder, setOrderStatus, type OrderFull } from "../services/orders";
+import { sendMail } from "../services/mail";
+import { giglConfigured } from "../services/shipping";
+import { createProduct, importRow, productFields, syncVariants, variantInput, type ImportRow } from "../services/catalog";
+import {
+  addCustomersSheet,
+  addInventorySheet,
+  addOrderItemsSheet,
+  addOrdersSheet,
+  addProductsSheet,
+  buildImportTemplate,
+  everythingWorkbook,
+  exportOrderInclude,
+  exportProductInclude,
+  ordersCsv,
+} from "../services/exports";
 import { UPLOAD_DIR, uploadDto } from "./uploads";
 
 /** Everything under /api/admin requires an ADMIN user. */
@@ -51,19 +69,36 @@ adminRouter.get(
 const orderWhere = (query: Record<string, unknown>): Prisma.OrderWhereInput => {
   const search = typeof query.search === "string" ? query.search.trim() : "";
   const status = z.nativeEnum(OrderStatus).safeParse(typeof query.status === "string" ? query.status.toUpperCase() : "");
+  const paidOnly = query.paid === "1" || query.paid === "true";
+  const from = typeof query.from === "string" && query.from ? new Date(`${query.from}T00:00:00+01:00`) : null;
+  const to = typeof query.to === "string" && query.to ? new Date(`${query.to}T23:59:59.999+01:00`) : null;
   return {
     ...(status.success ? { status: status.data } : {}),
+    // "Paid only" hides people who opened checkout but never paid.
+    ...(paidOnly ? { paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.INVOICED] } } : {}),
+    ...((from && !Number.isNaN(from.getTime())) || (to && !Number.isNaN(to.getTime()))
+      ? {
+          createdAt: {
+            ...(from && !Number.isNaN(from.getTime()) ? { gte: from } : {}),
+            ...(to && !Number.isNaN(to.getTime()) ? { lte: to } : {}),
+          },
+        }
+      : {}),
     ...(search
       ? {
           OR: [
             { orderNumber: { contains: search, mode: "insensitive" } },
             { name: { contains: search, mode: "insensitive" } },
             { email: { contains: search, mode: "insensitive" } },
+            { phone: { contains: search } },
           ],
         }
       : {}),
   };
 };
+
+/** Admin view of an order: the customer view plus internal fields (shipment problems, notes). */
+const adminOrder = (o: OrderFull) => ({ ...serializeOrder(o), shipmentError: o.shipmentError, notes: o.notes });
 
 adminRouter.get(
   "/orders",
@@ -74,34 +109,77 @@ adminRouter.get(
       prisma.order.count({ where }),
       prisma.order.findMany({ where, include: orderInclude, orderBy: { createdAt: "desc" }, skip, take: limit }),
     ]);
-    res.json({ data: rows.map(serializeOrder), pagination: { page, limit, total } });
+    res.json({ data: rows.map(adminOrder), pagination: { page, limit, total } });
   }),
 );
 
-/** "Export Data" button. Cells that start with = + - @ are prefixed to block spreadsheet formula injection. */
-const csvCell = (v: unknown) => {
-  let s = String(v ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
-};
+/* --------------------------------- downloads ------------------------------- */
+
+const MAX_EXPORT_ROWS = 20000;
+const stamp = () => new Date().toISOString().slice(0, 10);
+
+async function sendWorkbook(res: import("express").Response, wb: ExcelJS.Workbook, filename: string) {
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  await wb.xlsx.write(res);
+  res.end();
+}
+
+const exportOrders = (query: Record<string, unknown>) =>
+  prisma.order.findMany({
+    where: orderWhere(query),
+    include: exportOrderInclude,
+    orderBy: { createdAt: "desc" },
+    take: MAX_EXPORT_ROWS,
+  });
+const exportProducts = () => prisma.product.findMany({ include: exportProductInclude, orderBy: { id: "asc" } });
 
 adminRouter.get(
-  "/orders/export.csv",
+  "/export/orders.xlsx",
   ah(async (req, res) => {
-    const rows = await prisma.order.findMany({
-      where: orderWhere(req.query),
-      orderBy: { createdAt: "desc" },
-      take: 10000,
-    });
-    const header = ["Order", "Date", "Customer", "Email", "Phone", "City", "State", "Status", "Payment", "Total (NGN)"];
-    const lines = rows.map((o) =>
-      [o.orderNumber, o.createdAt.toISOString(), o.name, o.email, o.phone, o.city, o.state, o.status, o.paymentStatus, o.total]
-        .map(csvCell)
-        .join(","),
-    );
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="afrprint-orders.csv"');
-    res.send([header.map(csvCell).join(","), ...lines].join("\r\n"));
+    const wb = new ExcelJS.Workbook();
+    const orders = await exportOrders(req.query);
+    addOrdersSheet(wb, orders);
+    addOrderItemsSheet(wb, orders);
+    await sendWorkbook(res, wb, `afrprint-orders-${stamp()}.xlsx`);
+  }),
+);
+
+/** Kept at the old URL too (the first admin dashboard used it). */
+const ordersCsvHandler = ah(async (req, res) => {
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="afrprint-orders-${stamp()}.csv"`);
+  res.send(ordersCsv(await exportOrders(req.query)));
+});
+adminRouter.get("/export/orders.csv", ordersCsvHandler);
+adminRouter.get("/orders/export.csv", ordersCsvHandler);
+
+adminRouter.get(
+  "/export/products.xlsx",
+  ah(async (_req, res) => {
+    const wb = new ExcelJS.Workbook();
+    const products = await exportProducts();
+    addProductsSheet(wb, products);
+    addInventorySheet(wb, products);
+    await sendWorkbook(res, wb, `afrprint-products-${stamp()}.xlsx`);
+  }),
+);
+
+adminRouter.get(
+  "/export/customers.xlsx",
+  ah(async (req, res) => {
+    const wb = new ExcelJS.Workbook();
+    addCustomersSheet(wb, await exportOrders({ ...req.query, paid: undefined }));
+    await sendWorkbook(res, wb, `afrprint-customers-${stamp()}.xlsx`);
+  }),
+);
+
+/** Everything in one workbook: orders, items to print/pack, customers, products and stock. */
+adminRouter.get(
+  "/export/all.xlsx",
+  ah(async (req, res) => {
+    const wb = await everythingWorkbook(await exportOrders(req.query), await exportProducts());
+    await sendWorkbook(res, wb, `afrprint-everything-${stamp()}.xlsx`);
   }),
 );
 
@@ -113,7 +191,7 @@ adminRouter.get(
       include: orderInclude,
     });
     if (!order) throw new HttpError(404, "Order not found");
-    res.json({ order: serializeOrder(order) });
+    res.json({ order: adminOrder(order) });
   }),
 );
 
@@ -133,9 +211,36 @@ adminRouter.patch(
     });
     if (!order) throw new HttpError(404, "Order not found");
     const updated = await setOrderStatus(order.id, body.status, body);
-    res.json({ order: serializeOrder(updated) });
+    res.json({ order: adminOrder(updated) });
   }),
 );
+
+/** Books (or retries) the GIG Logistics pickup for a paid order. */
+adminRouter.post(
+  "/orders/:id/gig-shipment",
+  ah(async (req, res) => {
+    const order = await prisma.order.findFirst({
+      where: { OR: [{ id: req.params.id }, { orderNumber: req.params.id.toUpperCase() }] },
+    });
+    if (!order) throw new HttpError(404, "Order not found");
+    if (order.paymentStatus !== PaymentStatus.PAID && order.paymentStatus !== PaymentStatus.INVOICED) {
+      throw new HttpError(409, "Order has not been paid yet");
+    }
+    const result = await bookShipment(order.id);
+    const fresh = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
+    res.status(result.ok ? 200 : 502).json({ ok: result.ok, error: result.error, order: adminOrder(fresh) });
+  }),
+);
+
+/** Lets the admin page show what is and isn't connected. */
+adminRouter.get("/system", (_req, res) => {
+  res.json({
+    paystack: !!env.PAYSTACK_SECRET_KEY,
+    gigl: giglConfigured(),
+    publicUrl: env.PUBLIC_URL,
+    fallbackShipping: { ibadan: env.FALLBACK_SHIPPING_IBADAN, interstate: env.FALLBACK_SHIPPING_INTERSTATE },
+  });
+});
 
 /* -------------------------------- inventory ------------------------------- */
 
@@ -210,46 +315,207 @@ adminRouter.patch(
 
 /* -------------------------------- products -------------------------------- */
 
-const variantInput = z.object({
-  sku: z.string().trim().min(2).max(60),
-  color: z.string().trim().min(1).max(60).default("Default"),
-  size: z.string().trim().min(1).max(60).default("One Size"),
-  stock: z.number().int().min(0).max(1000000).default(0),
-});
+const withVariants = { variants: { orderBy: [{ color: "asc" }, { size: "asc" }] } } satisfies Prisma.ProductInclude;
 
-const productInput = z.object({
-  name: z.string().trim().min(2).max(150),
-  category: z.string().trim().min(2).max(80),
-  spec: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(5000).optional(),
-  price: z.number().int().min(0).max(100_000_000),
-  customizationFee: z.number().int().min(0).max(10_000_000).default(0),
-  image: z.string().url().max(500),
-  printAreas: z.array(z.string().trim().min(1).max(40)).max(10).default(["front"]),
-  active: z.boolean().default(true),
-  variants: z.array(variantInput).min(1).max(100),
-});
+adminRouter.get(
+  "/products",
+  ah(async (req, res) => {
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const products = await prisma.product.findMany({
+      where: search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { category: { contains: search, mode: "insensitive" } }] } : {},
+      include: withVariants,
+      orderBy: { id: "asc" },
+    });
+    res.json({
+      data: products.map((p) => ({ ...p, totalStock: p.variants.reduce((n, v) => n + v.stock, 0) })),
+    });
+  }),
+);
 
+adminRouter.get(
+  "/products/:id",
+  ah(async (req, res) => {
+    const product = await prisma.product.findUnique({ where: { id: Number(req.params.id) }, include: withVariants });
+    if (!product) throw new HttpError(404, "Product not found");
+    res.json({ product });
+  }),
+);
+
+/** Add a product. Colours, sizes and stock go in `variants`. */
 adminRouter.post(
   "/products",
   ah(async (req, res) => {
-    const { variants, ...body } = productInput.parse(req.body);
-    let slug = slugify(body.name);
-    if (await prisma.product.findUnique({ where: { slug } })) slug = `${slug}-${Date.now().toString(36)}`;
-    const product = await prisma.product.create({
-      data: { ...body, slug, variants: { create: variants } },
-      include: { variants: true },
-    });
+    const body = productFields.extend({ variants: z.array(variantInput).max(300).default([]) }).parse(req.body);
+    const { variants, ...data } = body;
+    const product = await createProduct(data, variants);
     res.status(201).json({ product });
   }),
 );
 
+/**
+ * Edit a product: price, status (Available / Coming soon / Out of stock), photo, text, visibility.
+ * If `variants` is sent, the colours / sizes / stock are replaced with exactly that list.
+ */
 adminRouter.patch(
   "/products/:id",
   ah(async (req, res) => {
-    const { variants: _ignored, ...body } = productInput.partial().parse(req.body);
-    const product = await prisma.product.update({ where: { id: Number(req.params.id) }, data: body });
+    const id = Number(req.params.id);
+    const { variants, ...data } = productFields
+      .partial()
+      .extend({ variants: z.array(variantInput).max(300).optional() })
+      .parse(req.body);
+    if (!(await prisma.product.findUnique({ where: { id }, select: { id: true } }))) throw new HttpError(404, "Product not found");
+    const product = await prisma.$transaction(async (tx) => {
+      if (Object.keys(data).length) await tx.product.update({ where: { id }, data });
+      if (variants) await syncVariants(tx, id, variants);
+      return tx.product.findUniqueOrThrow({ where: { id }, include: withVariants });
+    });
     res.json({ product });
+  }),
+);
+
+/** Products are hidden, not deleted, so past orders keep their history. */
+adminRouter.delete(
+  "/products/:id",
+  ah(async (req, res) => {
+    const id = Number(req.params.id);
+    const product = await prisma.product.update({ where: { id }, data: { active: false } }).catch(() => null);
+    if (!product) throw new HttpError(404, "Product not found");
+    res.json({ ok: true, note: "Product hidden from the website. Tick 'Visible' to show it again." });
+  }),
+);
+
+/* ---- product photos ---- */
+
+const IMAGE_TYPES: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" };
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) =>
+    IMAGE_TYPES[file.mimetype] ? cb(null, true) : cb(new HttpError(400, "Photos must be JPG, PNG or WebP")),
+});
+
+const looksLike = (buf: Buffer, mime: string) =>
+  (mime === "image/png" && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) ||
+  (mime === "image/jpeg" && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+  (mime === "image/webp" && buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP");
+
+adminRouter.post(
+  "/product-image",
+  photoUpload.single("file"),
+  ah(async (req, res) => {
+    const file = req.file;
+    if (!file) throw new HttpError(400, 'No photo received (send multipart field "file")');
+    if (!looksLike(file.buffer, file.mimetype)) throw new HttpError(400, "File contents do not match a JPG, PNG or WebP photo");
+    const filename = `${crypto.randomBytes(16).toString("hex")}${IMAGE_TYPES[file.mimetype]}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, filename), file.buffer);
+    const record = await prisma.upload.create({
+      data: {
+        userId: req.user!.id,
+        filename,
+        originalName: path.basename(file.originalname).slice(0, 200),
+        mimeType: file.mimetype,
+        size: file.size,
+      },
+    });
+    res.status(201).json({ upload: uploadDto(record) });
+  }),
+);
+
+/* ---- bulk import from Excel / CSV ---- */
+
+adminRouter.get(
+  "/import/template.xlsx",
+  ah(async (_req, res) => {
+    await sendWorkbook(res, buildImportTemplate(), "afrprint-product-import-template.xlsx");
+  }),
+);
+
+const importUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+
+const cellText = (v: ExcelJS.CellValue): string => {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "object") {
+    if ("text" in v) return String((v as { text: unknown }).text ?? "").trim();
+    if ("result" in v) return String((v as { result: unknown }).result ?? "").trim();
+    if (v instanceof Date) return v.toISOString();
+    if ("richText" in v) return (v as ExcelJS.CellRichTextValue).richText.map((t) => t.text).join("").trim();
+  }
+  return String(v).trim();
+};
+
+const HEADERS: Record<string, keyof ImportRow> = {
+  "product id": "id",
+  id: "id",
+  name: "name",
+  "product name": "name",
+  category: "category",
+  price: "price",
+  "price (ngn)": "price",
+  status: "status",
+  spec: "spec",
+  description: "description",
+  "image url": "image",
+  image: "image",
+  photo: "image",
+  colours: "colours",
+  colors: "colours",
+  colour: "colours",
+  color: "colours",
+  sizes: "sizes",
+  size: "sizes",
+  stock: "stock",
+  "weight (g)": "weight",
+  weight: "weight",
+  visible: "visible",
+};
+
+adminRouter.post(
+  "/import",
+  importUpload.single("file"),
+  ah(async (req, res) => {
+    const file = req.file;
+    if (!file) throw new HttpError(400, 'Choose an Excel (.xlsx) or CSV file first (field "file")');
+    const wb = new ExcelJS.Workbook();
+    try {
+      if (/\.csv$/i.test(file.originalname)) {
+        const { Readable } = await import("node:stream");
+        await wb.csv.read(Readable.from(file.buffer.toString("utf8").replace(/^\ufeff/, "")));
+      } else {
+        await wb.xlsx.load(file.buffer as unknown as ArrayBuffer);
+      }
+    } catch {
+      throw new HttpError(400, "Could not read that file. Use the template: an .xlsx or .csv file.");
+    }
+    const ws = wb.worksheets.find((w) => w.name.toLowerCase() === "products") ?? wb.worksheets[0];
+    if (!ws) throw new HttpError(400, "The file has no sheets");
+
+    const cols = new Map<number, keyof ImportRow>();
+    ws.getRow(1).eachCell((cell, col) => {
+      const key = HEADERS[cellText(cell.value).toLowerCase()];
+      if (key) cols.set(col, key);
+    });
+    if (![...cols.values()].includes("name")) throw new HttpError(400, 'The first row must have a "Name" column. Download the template to start.');
+
+    const results = [];
+    const max = Math.min(ws.rowCount, 2001);
+    for (let r = 2; r <= max; r++) {
+      const row: ImportRow = { row: r, name: "", category: "", price: "", status: "", spec: "", description: "", image: "", colours: "", sizes: "", stock: "", weight: "", visible: "" };
+      let any = false;
+      for (const [col, key] of cols) {
+        const text = cellText(ws.getRow(r).getCell(col).value);
+        if (text) any = true;
+        if (key === "id") row.id = /^\d+$/.test(text) ? Number(text) : undefined;
+        else (row[key] as string) = text;
+      }
+      if (any) results.push(await importRow(row));
+    }
+    res.json({
+      created: results.filter((x) => x.result === "created").length,
+      updated: results.filter((x) => x.result === "updated").length,
+      errors: results.filter((x) => x.result === "error").length,
+      results,
+    });
   }),
 );
 

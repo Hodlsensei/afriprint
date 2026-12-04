@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { SEOHead } from "@/components/SEOHead";
 import { products } from "./Products";
+import { STATIC_PRODUCTS, formatNaira, isBuyable, statusLabel, useCatalog } from "@/lib/catalog";
+import { garmentKind, productImage } from "@/lib/images";
 
 type DesignElement = {
   id: string;
@@ -40,6 +42,11 @@ type DesignElement = {
 const DesignStudio = () => {
   const { id } = useParams();
   const product = products.find(p => p.id === Number(id)) || products[0];
+  // Live price / status from the backend (falls back to the launch list).
+  const { products: liveProducts } = useCatalog();
+  const liveProduct = liveProducts.find(p => p.id === product.id) ?? STATIC_PRODUCTS.find(p => p.id === product.id) ?? STATIC_PRODUCTS[0];
+  const buyable = isBuyable(liveProduct);
+  const isGarment = garmentKind(product.name) !== null;
 
   const [activeTab, setActiveTab] = useState("upload");
   const [elements, setElements] = useState<DesignElement[]>([]);
@@ -83,36 +90,15 @@ const DesignStudio = () => {
   const colors = [
     { id: 'white', hex: '#FFFFFF', name: 'White' },
     { id: 'black', hex: '#111111', name: 'Black' },
-    { id: 'wine', hex: '#722F37', name: 'Wine' },
-    { id: 'blue', hex: '#3b82f6', name: 'Blue' },
+    { id: 'blue', hex: '#2563eb', name: 'Blue' },
+    { id: 'grey', hex: '#9ca3af', name: 'Grey' },
+    { id: 'navy', hex: '#1e3a8a', name: 'Navy' },
+    { id: 'red', hex: '#dc2626', name: 'Red' },
+    { id: 'green', hex: '#16a34a', name: 'Green' },
   ];
 
-  const productImages: Record<string, Record<string, string>> = {
-    white: {
-      front: "https://vibe.filesafe.space/1779608567073341451/assets/faeaf15d-2027-417b-b3ae-6d51c9eabd91.png",
-      back: "https://vibe.filesafe.space/1779608567073341451/assets/faeaf15d-2027-417b-b3ae-6d51c9eabd91.png",
-      left: "https://vibe.filesafe.space/1779608567073341451/assets/faeaf15d-2027-417b-b3ae-6d51c9eabd91.png",
-      right: "https://vibe.filesafe.space/1779608567073341451/assets/faeaf15d-2027-417b-b3ae-6d51c9eabd91.png",
-    },
-    black: {
-      front: "https://vibe.filesafe.space/1779608567073341451/assets/c442ff30-8522-4b28-af77-8fa47e20494a.png",
-      back: "https://vibe.filesafe.space/1779608567073341451/assets/c442ff30-8522-4b28-af77-8fa47e20494a.png",
-      left: "https://vibe.filesafe.space/1779608567073341451/assets/c442ff30-8522-4b28-af77-8fa47e20494a.png",
-      right: "https://vibe.filesafe.space/1779608567073341451/assets/c442ff30-8522-4b28-af77-8fa47e20494a.png",
-    },
-    wine: {
-      front: "https://vibe.filesafe.space/1779608567073341451/assets/d87aa0ce-9aab-4c26-98dd-f96702a06bcf.png",
-      back: "https://vibe.filesafe.space/1779608567073341451/assets/d87aa0ce-9aab-4c26-98dd-f96702a06bcf.png",
-      left: "https://vibe.filesafe.space/1779608567073341451/assets/d87aa0ce-9aab-4c26-98dd-f96702a06bcf.png",
-      right: "https://vibe.filesafe.space/1779608567073341451/assets/d87aa0ce-9aab-4c26-98dd-f96702a06bcf.png",
-    },
-    blue: {
-      front: "https://vibe.filesafe.space/1779608567073341451/assets/fd311b57-a722-46b9-8532-aa6439565c4d.png",
-      back: "https://vibe.filesafe.space/1779608567073341451/assets/fd311b57-a722-46b9-8532-aa6439565c4d.png",
-      left: "https://vibe.filesafe.space/1779608567073341451/assets/fd311b57-a722-46b9-8532-aa6439565c4d.png",
-      right: "https://vibe.filesafe.space/1779608567073341451/assets/fd311b57-a722-46b9-8532-aa6439565c4d.png",
-    }
-  };
+  // Clean mock-up in the chosen colour (clothes) or a neutral tile. Real photos are managed in the admin panel.
+  const mockupFor = (colorId: string) => productImage({ name: product.name, image: liveProduct.image }, colors.find(c => c.id === colorId)?.hex);
 
   const selectedElement = elements.find(el => el.id === selectedId);
 
@@ -511,7 +497,7 @@ const DesignStudio = () => {
               </div>
             )}
             <img 
-              src={product.id === 1 ? (productImages[productColor]?.[currentView] || product.image) : product.image} 
+              src={mockupFor(productColor)} 
               alt="Product Mockup" 
               className="w-full h-full object-cover rounded-lg opacity-90 pointer-events-none transition-opacity duration-300"
             />
@@ -590,10 +576,10 @@ const DesignStudio = () => {
 
         {/* Right Panel - Layers & Settings */}
         <div className="w-full md:w-72 bg-card border-l border-border shrink-0 flex flex-col h-[300px] md:h-auto" onClick={(e) => e.stopPropagation()}>
-          {product.id === 1 && (
+          {isGarment && (
             <div className="p-4 border-b border-border bg-muted/10">
               <h3 className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Product Color</h3>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {colors.map(c => (
                   <button
                     key={c.id}
@@ -654,7 +640,7 @@ const DesignStudio = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4 w-full sm:w-auto">
             <div className="w-12 h-12 bg-muted rounded-md overflow-hidden shrink-0">
-              <img src={productImages[productColor]?.['front'] || product.image} className="w-full h-full object-cover" alt="Product" />
+              <img src={mockupFor(productColor)} className="w-full h-full object-cover" alt="Product" />
             </div>
             <div>
               <p className="font-bold text-sm">{product.name}</p>
@@ -668,10 +654,10 @@ const DesignStudio = () => {
           <div className="flex items-center gap-4 sm:gap-6 w-full sm:w-auto justify-between sm:justify-end">
             <div className="text-right">
               <p className="text-xs text-muted-foreground">Total Price</p>
-              <p className="font-bold text-lg text-foreground">{product.price}</p>
+              <p className="font-bold text-lg text-foreground">{formatNaira(liveProduct.price)}</p>
             </div>
-            <Button size="lg" className="font-semibold shrink-0">
-              Add to Cart
+            <Button size="lg" className="font-semibold shrink-0" disabled={!buyable}>
+              {buyable ? "Add to Cart" : statusLabel(liveProduct.status)}
             </Button>
           </div>
         </div>

@@ -1,9 +1,10 @@
-import { DeliveryMethod, OrderStatus, PaymentProvider, PaymentStatus, Prisma } from "@prisma/client";
+import { DeliveryMethod, OrderStatus, PaymentProvider, PaymentStatus, Prisma, ProductStatus } from "@prisma/client";
 import { z } from "zod";
 import { env } from "../config/env";
 import { HttpError } from "../lib/http";
 import { prisma } from "../lib/prisma";
 import { sendMail } from "./mail";
+import { createGiglShipment, quoteShipping, type ShippingAddress } from "./shipping";
 import { notifyPartner } from "./webhooks";
 
 export const orderInclude = {
@@ -53,7 +54,8 @@ export interface NewOrderInput {
   partnerReference?: string;
   customer: z.infer<typeof customerSchema>;
   shipping: z.infer<typeof shippingSchema>;
-  deliveryMethod: DeliveryMethod;
+  /** Legacy field, ignored: delivery is always GIG Logistics. */
+  deliveryMethod?: DeliveryMethod;
   paymentProvider?: PaymentProvider;
   promoCode?: string;
   notes?: string;
@@ -63,15 +65,6 @@ export interface NewOrderInput {
 }
 
 /* -------------------------------- pricing -------------------------------- */
-
-export const shippingFeeFor = (method: DeliveryMethod) =>
-  method === "EXPRESS" ? env.SHIPPING_EXPRESS : env.SHIPPING_STANDARD;
-
-const estimatedDeliveryFor = (method: DeliveryMethod) => {
-  const d = new Date();
-  d.setDate(d.getDate() + (method === "EXPRESS" ? 2 : 5));
-  return d;
-};
 
 const isNumeric = (v: string | number) => /^\d+$/.test(String(v));
 
@@ -84,6 +77,7 @@ interface PricedLine {
   sku: string;
   unitPrice: number;
   quantity: number;
+  weightGrams: number;
   designId?: string;
   designUrl?: string;
 }
@@ -106,6 +100,8 @@ async function priceLines(items: CartLine[], userId?: string): Promise<PricedLin
   const lines: PricedLine[] = items.map((item) => {
     const product = products.find((p) => (isNumeric(item.product) ? p.id === Number(item.product) : p.slug === item.product));
     if (!product) throw new HttpError(400, `Unknown or unavailable product: ${item.product}`);
+    if (product.status === ProductStatus.COMING_SOON) throw new HttpError(409, `"${product.name}" is coming soon and can't be ordered yet`);
+    if (product.status === ProductStatus.OUT_OF_STOCK) throw new HttpError(409, `"${product.name}" is out of stock`);
 
     let variant;
     if (item.variant) {
@@ -133,6 +129,7 @@ async function priceLines(items: CartLine[], userId?: string): Promise<PricedLin
       sku: variant.sku,
       unitPrice: product.price + (hasDesign ? product.customizationFee : 0),
       quantity: item.quantity,
+      weightGrams: product.weightGrams,
       designId: item.designId,
       designUrl: item.designUrl,
     };
@@ -158,6 +155,11 @@ export interface Quote {
   lines: PricedLine[];
   subtotal: number;
   shippingFee: number;
+  /** true until the customer has given a delivery address (GIG Logistics prices by destination). */
+  shippingPending: boolean;
+  deliveryEta: string | null;
+  estimatedDelivery: Date | null;
+  shippingSource: "GIGL" | "FALLBACK" | null;
   discount: number;
   total: number;
   promoId: string | null;
@@ -168,12 +170,26 @@ export interface Quote {
 export async function quoteOrder(input: {
   items: CartLine[];
   userId?: string;
-  deliveryMethod: DeliveryMethod;
+  shipping?: ShippingAddress;
   promoCode?: string;
 }): Promise<Quote> {
   const lines = await priceLines(input.items, input.userId);
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  const shippingFee = shippingFeeFor(input.deliveryMethod);
+
+  let shippingFee = 0;
+  let deliveryEta: string | null = null;
+  let estimatedDelivery: Date | null = null;
+  let shippingSource: Quote["shippingSource"] = null;
+  if (input.shipping) {
+    const sq = await quoteShipping(
+      input.shipping,
+      lines.map((l) => ({ name: l.name, quantity: l.quantity, weightGrams: l.weightGrams })),
+    );
+    shippingFee = sq.fee;
+    deliveryEta = sq.etaText;
+    estimatedDelivery = sq.estimatedDelivery;
+    shippingSource = sq.source;
+  }
 
   let discount = 0;
   let promoId: string | null = null;
@@ -193,11 +209,24 @@ export async function quoteOrder(input: {
     promoCode = promo.code;
   }
 
-  return { lines, subtotal, shippingFee, discount, total: subtotal - discount + shippingFee, promoId, promoCode };
+  return {
+    lines,
+    subtotal,
+    shippingFee,
+    shippingPending: !input.shipping,
+    deliveryEta,
+    estimatedDelivery,
+    shippingSource,
+    discount,
+    total: subtotal - discount + shippingFee,
+    promoId,
+    promoCode,
+  };
 }
 
 export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
-  const { lines, subtotal, shippingFee, discount, total, promoId, promoCode } = await quoteOrder(input);
+  const { lines, subtotal, shippingFee, discount, total, promoId, promoCode, deliveryEta, estimatedDelivery, shippingSource } =
+    await quoteOrder({ ...input, shipping: input.shipping });
   const invoiced = !!input.invoiced;
 
   return prisma.$transaction(async (tx) => {
@@ -228,7 +257,6 @@ export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
         addressLine2: input.shipping.line2,
         state: input.shipping.state,
         city: input.shipping.city,
-        deliveryMethod: input.deliveryMethod,
         subtotal,
         shippingFee,
         discount,
@@ -238,7 +266,9 @@ export async function createOrder(input: NewOrderInput): Promise<OrderFull> {
         paymentProvider: input.paymentProvider,
         status: invoiced ? OrderStatus.RECEIVED : OrderStatus.PENDING_PAYMENT,
         paymentStatus: invoiced ? PaymentStatus.INVOICED : PaymentStatus.UNPAID,
-        estimatedDelivery: estimatedDeliveryFor(input.deliveryMethod),
+        estimatedDelivery,
+        deliveryEta,
+        shippingSource,
         items: {
           create: lines.map((l) => ({
             productId: l.productId,
@@ -319,12 +349,41 @@ export async function markOrderPaid(orderId: string, reference?: string): Promis
   });
 
   if (!order) return false;
+  void bookShipment(order.id);
   void sendMail({
     to: order.email,
     subject: `Order ${order.orderNumber} confirmed`,
     text: `Hi ${order.name},\n\nThanks for your order! We've received your payment of ₦${order.total.toLocaleString("en-NG")} and will start printing shortly.\n\nTrack it any time: ${env.CLIENT_URL.split(",")[0]}/tracking\nOrder number: ${order.orderNumber}\n\n— AfrPrint`,
   });
   return true;
+}
+
+/**
+ * Books the delivery with GIG Logistics once an order is paid. Never throws: on failure the error is saved on
+ * the order (shown in the admin panel) so it can be retried with one click.
+ */
+export async function bookShipment(orderId: string): Promise<{ ok: boolean; error?: string }> {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { include: { product: true } } } });
+  if (!order) return { ok: false, error: "Order not found" };
+  if (order.trackingNumber) return { ok: true };
+  try {
+    const waybill = await createGiglShipment({
+      orderNumber: order.orderNumber,
+      receiver: { name: order.name, phone: order.phone, email: order.email },
+      address: { line1: order.addressLine1, line2: order.addressLine2 ?? undefined, city: order.city, state: order.state },
+      items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, weightGrams: i.product?.weightGrams ?? 500 })),
+    });
+    await prisma.$transaction([
+      prisma.order.update({ where: { id: orderId }, data: { trackingNumber: waybill, shipmentError: null } }),
+      prisma.orderEvent.create({ data: { orderId, status: order.status, note: `GIG Logistics shipment booked (${waybill})` } }),
+    ]);
+    return { ok: true };
+  } catch (err) {
+    const message = (err as Error).message.slice(0, 400);
+    console.error(`GIG shipment failed for ${order.orderNumber}:`, message);
+    await prisma.order.update({ where: { id: orderId }, data: { shipmentError: message } }).catch(() => {});
+    return { ok: false, error: message };
+  }
 }
 
 export async function setOrderStatus(
@@ -387,7 +446,8 @@ export function serializeOrder(o: OrderFull) {
     status: o.status,
     paymentStatus: o.paymentStatus,
     paymentProvider: o.paymentProvider,
-    deliveryMethod: o.deliveryMethod,
+    deliveryEta: o.deliveryEta,
+    shippingSource: o.shippingSource,
     customer: { name: o.name, email: o.email, phone: o.phone },
     shipping: { line1: o.addressLine1, line2: o.addressLine2, state: o.state, city: o.city },
     items: o.items.map((i) => ({

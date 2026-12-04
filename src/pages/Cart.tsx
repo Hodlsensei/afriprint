@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SEOHead } from "@/components/SEOHead";
-import { products } from "./Products";
+import { isBuyable, statusLabel, useCatalog } from "@/lib/catalog";
+import { productImage } from "@/lib/images";
 import { ApiError, orders, type Quote } from "@/lib/api";
 import { cart, useCart } from "@/lib/cart";
 import { formatNaira } from "@/lib/useAuth";
@@ -19,6 +20,7 @@ const readPromo = () => {
 };
 
 const Cart = () => {
+  const { products: catalogProducts } = useCatalog();
   const { items, count, subtotal } = useCart();
   const [promoInput, setPromoInput] = useState(readPromo());
   const [promo, setPromo] = useState(readPromo());
@@ -36,7 +38,7 @@ const Cart = () => {
     let cancelled = false;
     const timer = setTimeout(() => {
       orders
-        .quote({ items: cart.toLines(items), deliveryMethod: "STANDARD", promoCode: promo || undefined })
+        .quote({ items: cart.toLines(items), promoCode: promo || undefined })
         .then((q) => {
           if (cancelled) return;
           setQuote(q);
@@ -78,7 +80,6 @@ const Cart = () => {
     }
   };
 
-  const shipping = quote?.shippingFee ?? 0;
   const discount = quote?.discount ?? 0;
   const total = quote?.total ?? subtotal;
 
@@ -186,8 +187,8 @@ const Cart = () => {
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Shipping Estimate</span>
-                  <span className="text-foreground font-medium">{items.length > 0 ? formatNaira(shipping) : "₦0"}</span>
+                  <span>Delivery (GIG Logistics)</span>
+                  <span className="text-foreground font-medium">{items.length > 0 ? "Calculated at checkout" : "₦0"}</span>
                 </div>
                 <div className="pt-3 border-t border-border flex justify-between items-center">
                   <span className="font-bold text-foreground text-base">Total</span>
@@ -241,18 +242,18 @@ const Cart = () => {
         <div className="mt-20">
           <h2 className="font-bold text-2xl text-foreground mb-8">You might also want</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {products.slice(6, 10).map((p) => (
+            {[...catalogProducts].sort((x, y) => Number(isBuyable(y)) - Number(isBuyable(x))).slice(0, 4).map((p) => (
               <Link key={p.id} to={`/product/${p.id}`} className="bg-card rounded-xl border border-border overflow-hidden hover:shadow-lg transition-all group block">
                 <div className="aspect-square bg-muted overflow-hidden">
                   <img
-                    src={p.image}
+                    src={productImage(p)}
                     alt={p.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
                 <div className="p-4">
                   <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{p.name}</h3>
-                  <p className="text-muted-foreground text-sm mt-1">From {p.price}</p>
+                  <p className="text-muted-foreground text-sm mt-1">{isBuyable(p) ? formatNaira(p.price) : statusLabel(p.status)}</p>
                 </div>
               </Link>
             ))}

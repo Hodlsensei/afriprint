@@ -42,6 +42,12 @@ enum PaymentProvider {
   FLUTTERWAVE
 }
 
+enum ProductStatus {
+  AVAILABLE
+  COMING_SOON
+  OUT_OF_STOCK
+}
+
 enum DeliveryMethod {
   STANDARD
   EXPRESS
@@ -121,6 +127,10 @@ model Product {
   image            String
   printAreas       String[] @default(["front"])
   active           Boolean  @default(true)
+  /// AVAILABLE = can be bought, COMING_SOON / OUT_OF_STOCK = shown on the site but not purchasable.
+  status           ProductStatus @default(AVAILABLE)
+  /// Used for the GIG Logistics rate quote.
+  weightGrams      Int      @default(500)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -135,6 +145,7 @@ model ProductVariant {
   productId Int
   sku       String @unique
   color     String @default("Default")
+  colorHex  String?
   size      String @default("One Size")
   stock     Int    @default(0)
   lowStockAt Int   @default(15)
@@ -170,6 +181,12 @@ model Order {
   paymentReference String?         @unique
   trackingNumber   String?
   estimatedDelivery DateTime?
+  /// Human text shown to the customer, e.g. "Same day (Ibadan)" or "1-3 working days".
+  deliveryEta      String?
+  /// "GIGL" when the fee came from GIG Logistics, "FALLBACK" when our configured backup rates were used.
+  shippingSource   String?
+  /// Set when creating the GIG shipment failed, so the admin knows to retry it.
+  shipmentError    String?
   notes            String?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt

@@ -3,24 +3,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
+import { placeholderImage } from "@/lib/images";
 
 const Designs = () => {
   const createSvgLayer = (text: string) => `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="50" y="120" width="300" height="160" rx="20" fill="none" stroke="%23F97316" stroke-width="8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="900" fill="%231B3FE4">${text}</text></svg>`;
 
-  const designs = [
-    { title: "Lagos Nights", category: "Afrobeats & Music", price: "₦1,800", img: "https://vibe.filesafe.space/1779608567073341451/assets/7d26c98f-00c5-47c9-aa4f-6cc05bf5138b.png", layer: createSvgLayer("LAGOS") },
-    { title: "Naija Strong", category: "Funny & Pop Culture", price: "Free", img: "https://vibe.filesafe.space/1779608567073341451/assets/33c94c37-7ef8-483b-b112-20ca26fe6c12.png", layer: createSvgLayer("NAIJA") },
-    { title: "CEO Mindset", category: "Business & Corporate", price: "₦2,400", img: "https://vibe.filesafe.space/1779608567073341451/assets/f4da6f08-46c5-4d18-827e-070bd765f393.png", layer: createSvgLayer("CEO") },
-    { title: "Grace Over Grind", category: "Faith & Religion", price: "Free", img: "https://vibe.filesafe.space/1779608567073341451/assets/78df8939-6dae-4163-84d1-07f743115d34.png", layer: createSvgLayer("GRACE") },
-    { title: "Afrobeats Vibes", category: "Afrobeats & Music", price: "₦1,200", img: "https://vibe.filesafe.space/1779608567073341451/assets/6b534045-e5ef-497d-985e-2d803b2e1f14.png", layer: createSvgLayer("VIBES") },
-    { title: "African Roots", category: "African Art & Culture", price: "Free", img: "https://vibe.filesafe.space/1779608567073341451/assets/b3ee6588-73f7-4306-af6c-b1c34bd762f0.png", layer: createSvgLayer("ROOTS") },
-    { title: "Birthday Bash", category: "Events & Celebrations", price: "₦960", img: "https://vibe.filesafe.space/1779608567073341451/assets/d717431e-74e6-4d63-a7b8-2fdb9dd916fe.png", layer: createSvgLayer("PARTY") },
-    { title: "Fitness Motivation", category: "Sports & Fitness", price: "Free", img: "https://vibe.filesafe.space/1779608567073341451/assets/9409778b-4980-4da8-929d-eaf15a6a450d.png", layer: createSvgLayer("FIT") },
-    { title: "Ankara Pattern", category: "African Art & Culture", price: "₦1,440", img: "https://vibe.filesafe.space/1779608567073341451/assets/20a26b7e-d516-4b69-a507-fc24c3bc6db7.png", layer: createSvgLayer("ANKARA") },
-    { title: "Kids Adventure", category: "Kids & Family", price: "Free", img: "https://vibe.filesafe.space/1779608567073341451/assets/968dfac5-c280-417a-9e95-cf31fbd62cf4.png", layer: createSvgLayer("KIDS") },
-    { title: "Tropical Vibes", category: "Nature & Outdoors", price: "₦1,080", img: "https://vibe.filesafe.space/1779608567073341451/assets/3210de09-f0b6-4212-bbfe-a556c1b43021.png", layer: createSvgLayer("TROPIC") },
-    { title: "Team Spirit", category: "Sports & Fitness", price: "₦1,200", img: "https://vibe.filesafe.space/1779608567073341451/assets/a17fd996-0465-49a8-8186-e557406e25fd.png", layer: createSvgLayer("TEAM") }
-  ];
+  // Out of stock for now: neutral tiles instead of artwork until real designs are uploaded.
+  const designs = ([
+    { title: "Lagos Nights", category: "Afrobeats & Music", price: "₦1,800", layer: createSvgLayer("LAGOS") },
+    { title: "Naija Strong", category: "Funny & Pop Culture", price: "Free", layer: createSvgLayer("NAIJA") },
+    { title: "CEO Mindset", category: "Business & Corporate", price: "₦2,400", layer: createSvgLayer("CEO") },
+    { title: "Grace Over Grind", category: "Faith & Religion", price: "Free", layer: createSvgLayer("GRACE") },
+    { title: "Afrobeats Vibes", category: "Afrobeats & Music", price: "₦1,200", layer: createSvgLayer("VIBES") },
+    { title: "African Roots", category: "African Art & Culture", price: "Free", layer: createSvgLayer("ROOTS") },
+    { title: "Birthday Bash", category: "Events & Celebrations", price: "₦960", layer: createSvgLayer("PARTY") },
+    { title: "Fitness Motivation", category: "Sports & Fitness", price: "Free", layer: createSvgLayer("FIT") },
+    { title: "Ankara Pattern", category: "African Art & Culture", price: "₦1,440", layer: createSvgLayer("ANKARA") },
+    { title: "Kids Adventure", category: "Kids & Family", price: "Free", layer: createSvgLayer("KIDS") },
+    { title: "Tropical Vibes", category: "Nature & Outdoors", price: "₦1,080", layer: createSvgLayer("TROPIC") },
+    { title: "Team Spirit", category: "Sports & Fitness", price: "₦1,200", layer: createSvgLayer("TEAM") }
+  ] as unknown as { title: string; category: string; price: string }[]).map((d) => ({ ...d, img: placeholderImage(d.title, d.category) }));
 
   return (
     <div className="bg-background min-h-screen">
@@ -50,6 +52,10 @@ const Designs = () => {
           <Button variant="secondary" className="rounded-full px-4 py-2 text-sm text-muted-foreground bg-muted hover:bg-muted/80">New Arrivals</Button>
         </div>
         
+        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+          All ready-made designs are <strong>out of stock</strong> for now. Want something today? <Link to="/products" className="text-primary font-semibold hover:underline">Customize a T-shirt, sweatshirt or hoodie</Link> with your own design.
+        </div>
+
         <div className="flex flex-wrap gap-2 mb-8">
           {["Afrobeats & Music", "Business & Corporate", "Faith & Religion", "Sports & Fitness", "Events & Celebrations", "Funny & Pop Culture", "Abstract & Minimal", "African Art & Culture", "Kids & Family", "Nature & Outdoors"].map((cat) => (
             <button key={cat} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-card border border-border text-muted-foreground hover:border-accent/40">
@@ -67,7 +73,7 @@ const Designs = () => {
             {designs.slice(0, 4).map((design, idx) => (
               <div key={idx} className="min-w-[220px] bg-card rounded-xl border border-border overflow-hidden hover:shadow-lg transition-shadow">
                 <div className="h-40 relative overflow-hidden">
-                  <img src={design.img} alt={design.title} className="w-full h-full object-cover" />
+                  <img src={design.img} alt={design.title} className="w-full h-full object-cover opacity-60 grayscale" />
                   <div className="inline-flex items-center rounded-md border px-2.5 py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent shadow hover:bg-primary/80 absolute top-2 right-2 bg-accent text-accent-foreground text-[10px]">
                     <Flame className="w-3 h-3 mr-0.5" /> Trending
                   </div>
@@ -79,9 +85,7 @@ const Designs = () => {
                     <div className={`inline-flex items-center rounded-md border px-2.5 py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent shadow text-[10px] ${design.price === 'Free' ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80' : 'bg-primary text-primary-foreground hover:bg-primary/80'}`}>
                       {design.price}
                     </div>
-<Link to={`/product/1?readyMade=true&designTitle=${encodeURIComponent(design.title)}&designPrice=${encodeURIComponent(design.price)}&designImg=${encodeURIComponent(design.img)}`}>
-                      <Button size="sm" className="h-7 text-xs px-3">Use</Button>
-                    </Link>
+<Button size="sm" disabled variant="secondary" className="h-7 text-xs px-3">Out of Stock</Button>
                   </div>
                 </div>
               </div>
@@ -92,8 +96,9 @@ const Designs = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {designs.map((design, idx) => (
             <div key={idx} className="bg-card rounded-xl border border-border overflow-hidden hover:shadow-lg transition-all group">
-              <div className="aspect-square overflow-hidden">
-                <img src={design.img} alt={design.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <div className="aspect-square overflow-hidden relative">
+                <img src={design.img} alt={design.title} className="w-full h-full object-cover opacity-60 grayscale" />
+                <span className="absolute top-2 left-2 bg-slate-900/85 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">Out of Stock</span>
               </div>
               <div className="p-4">
                 <p className="text-[10px] text-muted-foreground">{design.category}</p>
@@ -102,9 +107,7 @@ const Designs = () => {
                   <div className={`inline-flex items-center rounded-md border px-2.5 py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent shadow text-[10px] ${design.price === 'Free' ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80' : 'bg-primary text-primary-foreground hover:bg-primary/80'}`}>
                     {design.price}
                   </div>
-<Link to={`/product/1?readyMade=true&designTitle=${encodeURIComponent(design.title)}&designPrice=${encodeURIComponent(design.price)}&designImg=${encodeURIComponent(design.img)}`}>
-                    <Button size="sm" className="h-7 text-xs px-3 opacity-0 group-hover:opacity-100 transition-opacity">Use This Design</Button>
-                  </Link>
+<Button size="sm" disabled variant="secondary" className="h-7 text-xs px-3">Out of Stock</Button>
                 </div>
               </div>
             </div>

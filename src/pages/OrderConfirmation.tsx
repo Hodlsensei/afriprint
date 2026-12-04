@@ -203,7 +203,12 @@ const OrderConfirmation = () => {
             <p className="text-xs text-muted-foreground">
               <strong>Delivery to:</strong> {order.shipping.line1}{order.shipping.line2 ? `, ${order.shipping.line2}` : ""}, {order.shipping.city}, {order.shipping.state}
             </p>
-            {order.estimatedDelivery && (
+            {order.deliveryEta && (
+              <p className="text-xs text-muted-foreground">
+                <strong>Delivery (GIG Logistics):</strong> {order.deliveryEta}
+              </p>
+            )}
+            {order.estimatedDelivery && !order.deliveryEta && (
               <p className="text-xs text-muted-foreground">
                 <strong>Estimated delivery:</strong> {new Date(order.estimatedDelivery).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
               </p>

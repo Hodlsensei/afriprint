@@ -1,4 +1,5 @@
 import { ArrowLeft, Clock, Calendar, Share2, Facebook, Twitter, Linkedin, Copy } from "lucide-react";
+import { plainTile } from "@/lib/images";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
@@ -10,8 +11,7 @@ const BlogPost = () => {
         title="How to Start a Custom Merch Business in Nigeria With Zero Inventory"
         description="Starting a clothing brand or merchandise business used to require significant capital. You had to find a manufacturer, order hundreds of units in various sizes, pay for storage, and hope you could sell everything before trends changed. Today, the game has completely changed."
         canonical="/BlogPost"
-        ogImage="https://vibe.filesafe.space/1779608567073341451/assets/2cdd6271-19c0-48ba-ad21-143e37c1c46a.jpg"
-      />
+              />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Link to="/blog" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors mb-8">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Blog
@@ -44,7 +44,7 @@ const BlogPost = () => {
 
         <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-primary hover:prose-a:text-primary/80">
           <img 
-            src="https://vibe.filesafe.space/1779608567073341451/assets/2cdd6271-19c0-48ba-ad21-143e37c1c46a.jpg" 
+            src={plainTile("Business Tips")} 
             alt="Starting a merch business" 
             className="w-full h-[400px] object-cover rounded-2xl mb-8"
           />
